@@ -193,3 +193,102 @@ class UpdateShapeTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class FailureSummaryTests(unittest.TestCase):
+    """«❌ Ошибки» показывал историю, а не текущее состояние.
+
+    COPR хранит все сборки, поэтому список failed за последние 40 штук
+    выдавал и давно починенное: zenith и tabiew падали 2-3 октября,
+    собрались 6-го, и два месяца висели в боте рядом со свежими dive и
+    mprocs. Отличить одно от другого по этому списку было нельзя.
+    """
+
+    @staticmethod
+    def _b(bid, name, state, version="1.0-1", ts=1764200000):
+        return {"id": bid, "state": state, "submitted_on": ts,
+                "source_package": {"name": name, "version": version}}
+
+    def _real_shape(self):
+        # форма реальной выдачи COPR для arcticlore/candy на 28.11.2026
+        return [
+            self._b(11399380, "mprocs", "failed", "0.10.3-1"),
+            self._b(11399379, "dive", "failed", "0.13.1-1"),
+            self._b(11390035, "mprocs", "failed", "0.10.3-1"),
+            self._b(11390032, "dive", "failed", "0.13.1-1"),
+            self._b(11086009, "tabiew", "succeeded", "0.15.1-1"),
+            self._b(11085946, "zenith", "succeeded", "0.15.1-1"),
+            self._b(11066670, "zenith", "failed", "0.15.1-1"),
+            self._b(11066595, "tabiew", "failed", "0.15.1-1"),
+            self._b(11065281, "tabiew", "failed", "0.15.1-1"),
+        ]
+
+    def test_only_packages_whose_latest_build_failed_are_broken(self) -> None:
+        broken, healed = tg.summarize_failures(self._real_shape())
+        self.assertEqual([b["source_package"]["name"] for b in broken],
+                         ["dive", "mprocs"])
+        self.assertEqual(healed, ["tabiew", "zenith"])
+
+    def test_one_line_per_package_not_per_build(self) -> None:
+        broken, _ = tg.summarize_failures(self._real_shape())
+        self.assertEqual(len(broken), 2, "четыре падения двух пакетов — две строки")
+
+    def test_out_of_order_history_still_picks_the_newest(self) -> None:
+        items = [self._b(2, "x", "failed"), self._b(9, "x", "succeeded"),
+                 self._b(5, "x", "failed")]
+        broken, healed = tg.summarize_failures(items)
+        self.assertEqual(broken, [])
+        self.assertEqual(healed, ["x"])
+
+    def test_format_carries_version_date_and_link(self) -> None:
+        broken, healed = tg.summarize_failures(self._real_shape())
+        text = "\n".join(tg.format_failures(broken, healed))
+        self.assertIn("0.13.1-1", text)
+        self.assertIn("/build/11399379/", text)
+        self.assertIn("Было и прошло", text)
+
+    def test_empty_history_is_not_an_error(self) -> None:
+        self.assertEqual(tg.summarize_failures([]), ([], []))
+        self.assertEqual(tg.format_failures([], []), [])
+
+
+class BuildLogTests(unittest.TestCase):
+    """/log <номер> — вытащить из лога причину, а не весь лог."""
+
+    DIVE = """+ cd dive-0.13.1
++ install -Dpm0755 dive /builddir/.../usr/bin/dive
+install: omitting directory 'dive'
+error: Bad exit status from /var/tmp/rpm-tmp.wcS1W2 (%install)
+RPM build errors:
+    Bad exit status from /var/tmp/rpm-tmp.wcS1W2 (%install)
+"""
+
+    def test_picks_the_lines_that_explain_the_failure(self) -> None:
+        got = tg.error_lines(self.DIVE)
+        self.assertIn("install: omitting directory 'dive'", got)
+        self.assertTrue(any("Bad exit status" in g for g in got))
+
+    def test_shell_echo_of_the_command_is_not_an_error(self) -> None:
+        self.assertNotIn("+ install -Dpm0755 dive /builddir/.../usr/bin/dive",
+                         tg.error_lines(self.DIVE))
+
+    def test_repeated_errors_collapse(self) -> None:
+        noisy = "\n".join(
+            f"error: could not compile `crate{i}` (lib) due to 4 previous errors"
+            for i in range(50))
+        self.assertLessEqual(len(tg.error_lines(noisy)), 10)
+
+    def test_limit_is_respected(self) -> None:
+        # строки должны РАЗЛИЧАТЬСЯ не только числами: цифры нормализуются,
+        # иначе 99 одинаковых по форме ошибок схлопнутся в одну
+        many = "\n".join(f"error: cannot find attribute `{c}` in this scope"
+                         for c in "abcdefghij")
+        self.assertEqual(len(tg.error_lines(many, limit=3)), 3)
+
+    def test_build_id_must_be_numeric(self) -> None:
+        for bad in ("", "  ", "abc", "1; rm -rf /", "../../etc/passwd"):
+            self.assertIn("Нужен номер сборки", tg.action_log(bad))
+
+    def test_log_host_is_pinned(self) -> None:
+        self.assertIsNone(tg.fetch_build_log("https://evil.example/results/x/"))
+        self.assertIsNone(tg.fetch_build_log(""))
