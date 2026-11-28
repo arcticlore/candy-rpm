@@ -13,6 +13,8 @@ Source1:        %{name}-node-vendor-%{version}.tar.gz
 
 BuildRequires:  golang
 
+# NOTE: пин 1.4.0: 1.4.1 требует go 1.27.2, 1.4.2 — go 1.27.3, а в Fedora f44 golang 1.26.11 (f45 1.27.1, rawhide 1.27.4) — сборка падает на go.mod directive. Снять пин, когда golang >= 1.27.3 появится в целевых chroot. Последняя удачная сборка COPR: 11044782 (1.4.0-1).
+
 %description
 Fast command-line DNS client for humans
 
@@ -33,10 +35,11 @@ export GOFLAGS='-mod=vendor'
 export CGO_ENABLED=0
 export GOPATH=$(mktemp -d)
 export GOCACHE=$GOPATH/cache
-go build -trimpath -ldflags '-s -w' -o doggo ./cmd/doggo
+mkdir -p .candy-out
+go build -trimpath -ldflags '-s -w' -o .candy-out/doggo ./cmd/doggo
 
 %install
-install -Dpm0755 doggo %{buildroot}%{_bindir}/doggo
+install -Dpm0755 .candy-out/doggo %{buildroot}%{_bindir}/doggo
 
 mkdir -p %{buildroot}%{_licensedir}/%{name}
 for f in LICENSE* LICEN[CS]E.MD COPYING* COPYRIGHT* NOTICE*; do [ -e "$f" ] && cp -p "$f" %{buildroot}%{_licensedir}/%{name}/ || true; done
@@ -46,5 +49,5 @@ for f in LICENSE* LICEN[CS]E.MD COPYING* COPYRIGHT* NOTICE*; do [ -e "$f" ] && c
 %{_bindir}/doggo
 
 %changelog
-* Tue Sep 22 2026 candy-bot <candy@localhost> - 1.4.0-1
+* Sat Nov 28 2026 candy-bot <candy@localhost> - 1.4.0-1
 - Автосборка из апстрим-релиза (terminal-eye-candy pipeline)

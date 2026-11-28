@@ -2911,6 +2911,7 @@
    "bins": [
     "mprocs"
    ],
+   "rustflags": "--cfg rustix_use_libc",
    "topdir": "%{name}-%{version}",
    "prio": 3,
    "boost": true,

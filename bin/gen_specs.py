@@ -480,6 +480,13 @@ def body_go(m: Package, br: list[str], req: list[str]) -> str:
 
     bins = m.bins or ["%{name}"]
     cgo = "" if m.cgo else "export CGO_ENABLED=0"
+    # `go build -o X` при уже существующем каталоге X кладёт бинарь ВНУТРЬ
+    # него, а не создаёт файл X. Так падал dive (сборки 11390032 и 11399379,
+    # все 8 chroot'ов): в корне wagoodman/dive есть каталог `dive`, и %install
+    # получал каталог вместо файла — "install: omitting directory 'dive'".
+    # Собираем в отдельный каталог: имя бинаря больше не может столкнуться с
+    # содержимым апстримного архива.
+    outdir = ".candy-out"
 
     out += [
         "",
@@ -493,13 +500,14 @@ def body_go(m: Package, br: list[str], req: list[str]) -> str:
         cgo,
         "export GOPATH=$(mktemp -d)",
         "export GOCACHE=$GOPATH/cache",
-        f"go build -trimpath -ldflags '-s -w' -o {bins[0]} {m.gpkg}",
+        f"mkdir -p {outdir}",
+        f"go build -trimpath -ldflags '-s -w' -o {outdir}/{bins[0]} {m.gpkg}",
         "",
         "%install",
     ]
 
     for b in bins:
-        out.append(f"install -Dpm0755 {b} %{{buildroot}}%{{_bindir}}/{b}")
+        out.append(f"install -Dpm0755 {outdir}/{b} %{{buildroot}}%{{_bindir}}/{b}")
 
     out += ["", "%files", "%license LICENSE*", "%doc README*"]
     for b in bins:
