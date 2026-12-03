@@ -1,5 +1,5 @@
 Name:           pokemon-icat
-Version:        20261012.31a10b0
+Version:        20261029.c460e28
 Release:        1%{?dist}
 Summary:        Show any Pokemon sprite in your terminal
 
@@ -47,5 +47,5 @@ for f in LICENSE* LICEN[CS]E.MD COPYING* COPYRIGHT* NOTICE*; do [ -e "$f" ] && c
 %{_bindir}/pokemon-icat
 
 %changelog
-* Sat Oct 24 2026 candy-bot <candy@localhost> - 20261012.31a10b0-1
+* Thu Dec 03 2026 candy-bot <candy@localhost> - 20261029.c460e28-1
 - Автосборка из апстрим-релиза (terminal-eye-candy pipeline)
