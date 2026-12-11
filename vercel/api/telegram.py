@@ -27,6 +27,8 @@ workflow_dispatch и сразу отвечает. Долгие операции 
 """
 from __future__ import annotations
 
+import datetime
+import gzip
 import json
 import os
 import re
@@ -94,6 +96,7 @@ HELLO = (
     "📈 Прогресс — джобы текущего прогона\n"
     "❌ Ошибки — упавшие джобы и сборки\n"
     "📦 Сборки — последние сборки в COPR\n"
+    "/log <номер сборки> — почему она упала\n"
     "/run — запустить план-прогон update.yml (только владелец)"
 )
 
@@ -155,6 +158,59 @@ def action_progress() -> str:
     return "\n".join(out)
 
 
+def _day(ts: Any) -> str:
+    """UNIX-время COPR → «27.11». Без времени: в списке важен день."""
+    try:
+        return datetime.datetime.fromtimestamp(
+            int(ts), datetime.timezone.utc).strftime("%d.%m")
+    except (TypeError, ValueError, OSError):
+        return "?"
+
+
+def build_url(build_id: Any) -> str:
+    return (f"https://copr.fedorainfracloud.org/coprs/"
+            f"{env('COPR_OWNER', 'arcticlore')}/{env('COPR_PROJECT', 'candy')}"
+            f"/build/{build_id}/")
+
+
+def summarize_failures(items: Any) -> tuple[list[dict[str, Any]], list[str]]:
+    """Падения COPR → (сломано сейчас, уже вылечено).
+
+    COPR хранит историю целиком, поэтому «показать все failed за последние
+    40 сборок» показывает и то, что давно починено: zenith и tabiew падали
+    2-3 октября, собрались 6-го, и всё равно висели в списке два месяца.
+    Пакет сломан, только если упала ПОСЛЕДНЯЯ его сборка.
+    """
+    newest: dict[str, dict[str, Any]] = {}
+    ever_failed: set[str] = set()
+    for b in sorted(items or [], key=lambda x: x.get("id") or 0, reverse=True):
+        name = (b.get("source_package") or {}).get("name") or "?"
+        newest.setdefault(name, b)
+        if b.get("state") == "failed":
+            ever_failed.add(name)
+    broken = [b for _, b in sorted(newest.items()) if b.get("state") == "failed"]
+    healed = sorted(n for n in ever_failed
+                    if newest[n].get("state") == "succeeded")
+    return broken, healed
+
+
+def format_failures(broken: list[dict[str, Any]], healed: list[str],
+                    limit: int = 15) -> list[str]:
+    """Строки для Telegram: что именно сломано, когда и куда смотреть."""
+    lines: list[str] = []
+    for b in broken[:limit]:
+        src = b.get("source_package") or {}
+        ver = src.get("version") or ""
+        lines.append(f"❌ {src.get('name')} {ver} — {_day(b.get('submitted_on'))}")
+        lines.append(f"   {build_url(b.get('id'))}")
+    if len(broken) > limit:
+        lines.append(f"…и ещё {len(broken) - limit}")
+    if healed:
+        lines.append("Было и прошло (последняя сборка зелёная): "
+                     + ", ".join(healed))
+    return lines
+
+
 def action_errors() -> str:
     data = gh_json(f"/repos/{_repo()}/actions/workflows/update.yml/runs?per_page=1")
     runs = data.get("workflow_runs") or []
@@ -168,10 +224,101 @@ def action_errors() -> str:
         f"&projectname={env('COPR_PROJECT', 'candy')}&limit=40"
     )
     items = builds.get("items") if isinstance(builds, dict) else builds
-    for b in (items or [])[:40]:
-        if b.get("state") == "failed":
-            lines.append(f"❌ сборка {b.get('id')}: {b.get('source_package', {}).get('name')}")
-    return "\n".join(lines[:40]) if lines else "Ошибок нет."
+    broken, healed = summarize_failures(items)
+    lines += format_failures(broken, healed)
+    if not lines:
+        return "Ошибок нет."
+    if broken:
+        lines.append("Почему упало: /log <номер сборки>")
+    return "\n".join(lines)
+
+
+ERROR_MARKERS = (
+    "rpm build errors",
+    "bad exit status",
+    "no matching package",
+    "install: ",
+    "error: ",
+    "error[",
+)
+
+
+def error_lines(text: str, limit: int = 10) -> list[str]:
+    """Из лога сборки — только строки, которые объясняют падение.
+
+    Лог живой сборки — это тысячи строк компиляции; человеку нужны
+    несколько. Повторы схлопываем по форме строки, иначе один и тот же
+    rustc-error на сотню крейтов выдавит всё остальное.
+    """
+    out: list[str] = []
+    seen: set[str] = set()
+    for raw in (text or "").splitlines():
+        line = raw.strip()
+        low = line.lower()
+        if not any(m in low for m in ERROR_MARKERS):
+            continue
+        if low.startswith(("+ ", "running ")):
+            continue
+        key = re.sub(r"\d+", "#", line)[:80]
+        if key in seen:
+            continue
+        seen.add(key)
+        out.append(line[:300])
+        if len(out) >= limit:
+            break
+    return out
+
+
+LOG_MAX = 4 * 1024 * 1024  # сжатый лог крупнее этого не тянем
+
+
+def fetch_build_log(result_url: str) -> str | None:
+    """builder-live.log.gz упавшего chroot'а; None, если не вышло.
+
+    Хост сверяется со списком: result_url приходит из ответа COPR, и
+    функция не должна ходить по произвольному адресу из чужого JSON.
+    Размер ограничен — логи бывают в сотни мегабайт, а у функции 8 секунд
+    и 4096 символов ответа.
+    """
+    if not result_url.startswith("https://download.copr.fedorainfracloud.org/"):
+        return None
+    req = urllib.request.Request(
+        result_url.rstrip("/") + "/builder-live.log.gz",
+        headers={"User-Agent": "candy-rpm-tg-webhook"})
+    try:
+        with urllib.request.urlopen(req, timeout=TIMEOUT) as resp:
+            raw = resp.read(LOG_MAX + 1)
+    except (urllib.error.HTTPError, urllib.error.URLError, TimeoutError, OSError):
+        return None
+    if len(raw) > LOG_MAX:
+        return None
+    try:
+        return gzip.decompress(raw).decode("utf-8", "replace")
+    except (OSError, EOFError):
+        return raw.decode("utf-8", "replace")
+
+
+def action_log(arg: str) -> str:
+    """Почему упала сборка: ошибки из лога первого упавшего chroot'а."""
+    build_id = (arg or "").strip()
+    if not build_id.isdigit():
+        return "Нужен номер сборки: /log 11399380"
+    data = copr_json(f"/build-chroot/list?build_id={build_id}")
+    items = data.get("items") if isinstance(data, dict) else data
+    failed = [c for c in (items or []) if c.get("state") == "failed"]
+    if not failed:
+        return f"У сборки {build_id} нет упавших chroot'ов."
+    chroot = failed[0]
+    text = fetch_build_log(str(chroot.get("result_url") or ""))
+    if text is None:
+        return ("Лог не открылся или слишком большой: "
+                + build_url(build_id))
+    found = error_lines(text)
+    head = (f"Сборка {build_id}, {chroot.get('name')} "
+            f"(упало chroot'ов: {len(failed)}):")
+    if not found:
+        return head + "\nЯвных ошибок в логе не нашёл: " + build_url(build_id)
+    return "\n".join([head] + found + [build_url(build_id)])
 
 
 def action_builds() -> str:
@@ -231,6 +378,8 @@ def route(text: str, chat_id: str = "") -> str:
         return action_errors()
     if "сборк" in low or low.startswith("build"):
         return action_builds()
+    if low.startswith("log"):
+        return action_log(t.split(maxsplit=1)[1] if " " in t else "")
     if low.startswith("run"):
         return action_run(chat_id)
     return "Не понял. Нажми кнопку меню или /help."
