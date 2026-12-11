@@ -1,5 +1,5 @@
 Name:           PyBonsai
-Version:        3.0.0
+Version:        3.1.1
 Release:        1%{?dist}
 Summary:        Procedural ASCII bonsai tree generator
 
@@ -43,5 +43,5 @@ for f in LICENSE* LICEN[CS]E.MD COPYING* COPYRIGHT* NOTICE*; do [ -e "$f" ] && c
 %files -f %{pyproject_files}
 
 %changelog
-* Sat Oct 03 2026 candy-bot <candy@localhost> - 3.0.0-1
+* Fri Dec 11 2026 candy-bot <candy@localhost> - 3.1.1-1
 - Автосборка из апстрим-релиза (terminal-eye-candy pipeline)
