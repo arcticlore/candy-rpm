@@ -183,6 +183,41 @@ class StageStateSyncTest(unittest.TestCase):
         self.assertIn("нет эталонного ref", out)
         self.assertIn("HEAD: rc=", out)
 
+    def test_bounded_bootstrap_target_spec_already_at_version(self):
+        """Первая state-цель для пакета, спека которого уже на этой версии.
+
+        Реальный случай: shuffle добавлен в PR #53 со спекой 1.3.2, записи в
+        state.json не завели. Через три недели план впервые выставляет цель
+        1.3.2 — менять в спеке нечего, от gen_specs --all остаётся только
+        churn даты. Гейт валил весь submit: «цель сдвинулась, но спека не в
+        staging» (runs 48351478885 / 48080493473 / 47829189629).
+        """
+        st = self._read_state()
+        del st["p000"]
+        self._write_state(st)
+        sh(self.repo, "add", "-A")
+        sh(self.repo, "commit", "-qm", "p000 ещё не отслеживается")
+
+        st = self._read_state()
+        st["p000"] = {"ver": "1.0.0", "ts": 2}
+        self._write_state(st)
+        self.churn_spec(["p000"])
+
+        rc, out = self.run_helper(selection="p000")
+        self.assertEqual(rc, 0, out)
+        self.assertEqual(self.staged(), ["state/state.json"])
+        self.assertIn("REVERTED: SPECS/p000.spec", out)
+        self.assertNotIn("не в staging", out)
+
+    def test_bounded_moved_target_with_stale_spec_still_aborts(self):
+        """Обратная сторона: цель уехала, а спека осталась на старой версии —
+        это настоящий рассинхрон, гейт обязан падать и дальше."""
+        self.bump_state(["p000"])          # state → 1.0.1
+        self.churn_spec(["p000"])          # спека осталась 1.0.0, сменилась дата
+        rc, out = self.run_helper(selection="p000")
+        self.assertNotEqual(rc, 0)
+        self.assertIn("ABORT", out)
+
     def test_bounded_131_specs_stage_only_selection(self):
         """132-spec guard: 7 selection-пакетов → ровно 8 staged, churn откат."""
         sel = self.pkgs[:7]

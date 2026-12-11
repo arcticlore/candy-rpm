@@ -93,6 +93,7 @@ const HELLO = [
   "📈 Прогресс — джобы текущего прогона",
   "❌ Ошибки — упавшие джобы и сборки",
   "📦 Сборки — последние сборки в COPR",
+  "/log <номер сборки> — почему она упала",
   "/run — запустить план-прогон update.yml (только владелец)",
 ].join("\n");
 
@@ -139,6 +140,63 @@ async function actionProgress(): Promise<string> {
   return out.join("\n");
 }
 
+/** UNIX-время COPR → «27.11». Без времени: в списке важен день. */
+function day(ts: unknown): string {
+  const n = Number(ts);
+  if (!Number.isFinite(n) || n <= 0) return "?";
+  const d = new Date(n * 1000);
+  const p = (x: number) => String(x).padStart(2, "0");
+  return `${p(d.getUTCDate())}.${p(d.getUTCMonth() + 1)}`;
+}
+
+function buildUrl(buildId: unknown): string {
+  return `https://copr.fedorainfracloud.org/coprs/${env("COPR_OWNER", "arcticlore")}` +
+    `/${env("COPR_PROJECT", "candy")}/build/${buildId}/`;
+}
+
+/** Падения COPR → что сломано сейчас и что уже вылечено.
+ *
+ * COPR хранит историю целиком, поэтому «показать все failed за последние
+ * 40 сборок» показывает и давно починенное: zenith и tabiew падали 2-3
+ * октября, собрались 6-го, и всё равно висели в списке два месяца.
+ * Пакет сломан, только если упала ПОСЛЕДНЯЯ его сборка.
+ */
+export function summarizeFailures(
+  items: Array<Record<string, any>>,
+): { broken: Array<Record<string, any>>; healed: string[] } {
+  const newest = new Map<string, Record<string, any>>();
+  const everFailed = new Set<string>();
+  const sorted = [...(items ?? [])].sort((a, b) => (b.id ?? 0) - (a.id ?? 0));
+  for (const b of sorted) {
+    const name = b.source_package?.name ?? "?";
+    if (!newest.has(name)) newest.set(name, b);
+    if (b.state === "failed") everFailed.add(name);
+  }
+  const names = [...newest.keys()].sort();
+  return {
+    broken: names.map((n) => newest.get(n)!).filter((b) => b.state === "failed"),
+    healed: [...everFailed].filter((n) => newest.get(n)?.state === "succeeded").sort(),
+  };
+}
+
+export function formatFailures(
+  broken: Array<Record<string, any>>,
+  healed: string[],
+  limit = 15,
+): string[] {
+  const lines: string[] = [];
+  for (const b of broken.slice(0, limit)) {
+    const src = b.source_package ?? {};
+    lines.push(`❌ ${src.name} ${src.version ?? ""} — ${day(b.submitted_on)}`);
+    lines.push(`   ${buildUrl(b.id)}`);
+  }
+  if (broken.length > limit) lines.push(`…и ещё ${broken.length - limit}`);
+  if (healed.length > 0) {
+    lines.push("Было и прошло (последняя сборка зелёная): " + healed.join(", "));
+  }
+  return lines;
+}
+
 async function actionErrors(): Promise<string> {
   const data = await ghJson(
     `/repos/${repo()}/actions/workflows/update.yml/runs?per_page=1`,
@@ -158,12 +216,96 @@ async function actionErrors(): Promise<string> {
       `&projectname=${env("COPR_PROJECT", "candy")}&limit=40`,
   );
   const items = Array.isArray(builds) ? builds : (builds?.items ?? []);
-  for (const b of items.slice(0, 40)) {
-    if (b.state === "failed") {
-      lines.push(`❌ сборка ${b.id}: ${b.source_package?.name}`);
-    }
+  const { broken, healed } = summarizeFailures(items);
+  lines.push(...formatFailures(broken, healed));
+  if (lines.length === 0) return "Ошибок нет.";
+  if (broken.length > 0) lines.push("Почему упало: /log <номер сборки>");
+  return lines.join("\n");
+}
+
+const ERROR_MARKERS = [
+  "rpm build errors",
+  "bad exit status",
+  "no matching package",
+  "install: ",
+  "error: ",
+  "error[",
+];
+
+/** Из лога сборки — только строки, объясняющие падение.
+ *
+ * Лог живой сборки это тысячи строк компиляции; человеку нужны несколько.
+ * Повторы схлопываем по форме строки, иначе один и тот же rustc-error на
+ * сотню крейтов выдавит всё остальное.
+ */
+export function errorLines(text: string, limit = 10): string[] {
+  const out: string[] = [];
+  const seen = new Set<string>();
+  for (const raw of (text ?? "").split("\n")) {
+    const line = raw.trim();
+    const low = line.toLowerCase();
+    if (!ERROR_MARKERS.some((m) => low.includes(m))) continue;
+    if (low.startsWith("+ ") || low.startsWith("running ")) continue;
+    const key = line.replace(/\d+/g, "#").slice(0, 80);
+    if (seen.has(key)) continue;
+    seen.add(key);
+    out.push(line.slice(0, 300));
+    if (out.length >= limit) break;
   }
-  return lines.length > 0 ? lines.slice(0, 40).join("\n") : "Ошибок нет.";
+  return out;
+}
+
+const LOG_MAX = 4 * 1024 * 1024; // сжатый лог крупнее этого не тянем
+
+/** builder-live.log.gz упавшего chroot'а; null, если не вышло.
+ *
+ * Хост сверяется со списком: result_url приходит из ответа COPR, и функция
+ * не должна ходить по произвольному адресу из чужого JSON. Размер ограничен
+ * — логи бывают в сотни мегабайт, а у функции 8 секунд и 4096 символов.
+ */
+async function fetchBuildLog(resultUrl: string): Promise<string | null> {
+  if (!resultUrl.startsWith("https://download.copr.fedorainfracloud.org/")) {
+    return null;
+  }
+  try {
+    const resp = await fetch(
+      resultUrl.replace(/\/$/, "") + "/builder-live.log.gz",
+      {
+        headers: { "User-Agent": "candy-rpm-tg-webhook" },
+        signal: AbortSignal.timeout(TIMEOUT),
+      },
+    );
+    if (!resp.ok || !resp.body) return null;
+    const buf = await resp.arrayBuffer();
+    if (buf.byteLength > LOG_MAX) return null;
+    const stream = new Response(buf).body!.pipeThrough(
+      new DecompressionStream("gzip"),
+    );
+    return await new Response(stream).text();
+  } catch (_e) {
+    return null;
+  }
+}
+
+/** Почему упала сборка: ошибки из лога первого упавшего chroot'а. */
+async function actionLog(arg: string): Promise<string> {
+  const buildId = (arg ?? "").trim();
+  if (!/^\d+$/.test(buildId)) return "Нужен номер сборки: /log 11399380";
+  const data = await coprJson(`/build-chroot/list?build_id=${buildId}`);
+  const items = Array.isArray(data) ? data : (data?.items ?? []);
+  const failed = items.filter((c: Record<string, any>) => c.state === "failed");
+  if (failed.length === 0) return `У сборки ${buildId} нет упавших chroot'ов.`;
+  const text = await fetchBuildLog(String(failed[0].result_url ?? ""));
+  if (text === null) {
+    return "Лог не открылся или слишком большой: " + buildUrl(buildId);
+  }
+  const found = errorLines(text);
+  const head = `Сборка ${buildId}, ${failed[0].name} ` +
+    `(упало chroot'ов: ${failed.length}):`;
+  if (found.length === 0) {
+    return head + "\nЯвных ошибок в логе не нашёл: " + buildUrl(buildId);
+  }
+  return [head, ...found, buildUrl(buildId)].join("\n");
 }
 
 async function actionBuilds(): Promise<string> {
@@ -230,6 +372,9 @@ async function route(text: string, chatId = ""): Promise<string> {
     return await actionErrors();
   }
   if (low.includes("сборк") || low.startsWith("build")) return await actionBuilds();
+  if (low.startsWith("log")) {
+    return await actionLog(t.includes(" ") ? t.slice(t.indexOf(" ") + 1) : "");
+  }
   if (low.startsWith("run")) return await actionRun(chatId);
   return "Не понял. Нажми кнопку меню или /help.";
 }
