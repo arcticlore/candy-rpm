@@ -28,14 +28,16 @@ Don't throw tomatoes - file issues instead.
 %autosetup -N -a1 -n %{name}-%{version}
 
 %build
+export GOTOOLCHAIN=auto
 export GOFLAGS='-mod=vendor'
 export CGO_ENABLED=0
 export GOPATH=$(mktemp -d)
 export GOCACHE=$GOPATH/cache
-go build -trimpath -ldflags '-s -w' -o curlie .
+mkdir -p .candy-out
+go build -trimpath -ldflags '-s -w' -o .candy-out/curlie .
 
 %install
-install -Dpm0755 curlie %{buildroot}%{_bindir}/curlie
+install -Dpm0755 .candy-out/curlie %{buildroot}%{_bindir}/curlie
 
 mkdir -p %{buildroot}%{_licensedir}/%{name}
 for f in LICENSE* LICEN[CS]E.MD COPYING* COPYRIGHT* NOTICE*; do [ -e "$f" ] && cp -p "$f" %{buildroot}%{_licensedir}/%{name}/ || true; done
@@ -45,5 +47,5 @@ for f in LICENSE* LICEN[CS]E.MD COPYING* COPYRIGHT* NOTICE*; do [ -e "$f" ] && c
 %{_bindir}/curlie
 
 %changelog
-* Tue Sep 22 2026 candy-bot <candy@localhost> - 1.8.2-1
+* Sat Nov 28 2026 candy-bot <candy@localhost> - 1.8.2-1
 - Автосборка из апстрим-релиза (terminal-eye-candy pipeline)

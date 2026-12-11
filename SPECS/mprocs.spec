@@ -1,5 +1,5 @@
 Name:           mprocs
-Version:        0
+Version:        0.11.0
 Release:        1%{?dist}
 Summary:        Запуск нескольких команд параллельно в одном TUI
 
@@ -10,6 +10,8 @@ Source1:        %{name}-vendor-%{version}.tar.gz
 %global debug_package %{nil}
 %global _unpackaged_files_terminate_build 0
 
+
+%global __cargo /usr/bin/env CARGO_HOME=.cargo RUSTC_BOOTSTRAP=1 RUSTFLAGS='%{build_rustflags} --cfg rustix_use_libc' /usr/bin/cargo
 
 BuildRequires:  cargo
 BuildRequires:  rust
@@ -36,7 +38,7 @@ Don't throw tomatoes - file issues instead.
 %cargo_build
 
 %install
-%cargo_install
+install -Dpm0755 target/release/dekit %{buildroot}%{_bindir}/mprocs
 rm -rf %{buildroot}%{_datadir}/cargo
 
 mkdir -p %{buildroot}%{_licensedir}/%{name}
@@ -47,5 +49,5 @@ for f in LICENSE* LICEN[CS]E.MD COPYING* COPYRIGHT* NOTICE*; do [ -e "$f" ] && c
 %{_bindir}/mprocs
 
 %changelog
-* Mon Nov 23 2026 candy-bot <candy@localhost> - 0-1
+* Wed Dec 09 2026 candy-bot <candy@localhost> - 0.11.0-1
 - Автосборка из апстрим-релиза (terminal-eye-candy pipeline)

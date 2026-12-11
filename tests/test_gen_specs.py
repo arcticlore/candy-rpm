@@ -215,3 +215,30 @@ class TestGenSpecs:
         assert "python3-scrap-engine" in pk.get("req", [])
         assert "scrap_engine" in pk.get("pbr_exclude", [])
         assert pk.get("license") == "GPL-3.0-only"
+
+
+class TestGoBuildOutput:
+    """go build -o <имя> при существующем каталоге <имя> кладёт бинарь внутрь.
+
+    Сборки 11390032 и 11399379 (dive, все 8 chroot'ов) упали на
+    "install: omitting directory 'dive'": в корне wagoodman/dive есть каталог
+    dive. Собираем в отдельный каталог, чтобы имя бинаря не могло столкнуться
+    с содержимым апстримного архива.
+    """
+
+    @staticmethod
+    def _spec(name="dive", version="0.13.1"):
+        import subprocess
+        return subprocess.run(
+            [sys.executable, os.path.join(ROOT, "bin/gen_specs.py"), name, version],
+            capture_output=True, text=True, check=True).stdout
+
+    def test_binary_is_built_into_a_separate_directory(self):
+        spec = self._spec()
+        assert "mkdir -p .candy-out" in spec
+        assert "go build -trimpath -ldflags '-s -w' -o .candy-out/dive ." in spec
+
+    def test_install_reads_the_built_binary_not_the_upstream_path(self):
+        spec = self._spec()
+        assert "install -Dpm0755 .candy-out/dive %{buildroot}%{_bindir}/dive" in spec
+        assert "install -Dpm0755 dive %{buildroot}" not in spec
