@@ -222,6 +222,13 @@ def main() -> int:
                 f"{state_ver(new_st, pkg)} для {pkg}"
             )
         if rel in spec_diffs and rel not in keep:
+            bt = read_base(repo, base, rel)
+            if bt is not None and parse_spec_version(bt) == state_ver(new_st, pkg):
+                # Спека уже была на целевой версии в BASE: пакет добавлен раньше,
+                # чем план впервые завёл для него state-цель. Приводить к новой
+                # Version нечего, от gen_specs --all остался только churn даты —
+                # он уже в reverted и будет откачен. Стейджится одна state.json.
+                continue
             return fail(f"{rel}: цель {pkg} сдвинулась, но спека не в staging")
 
     # --- откат churn ---
