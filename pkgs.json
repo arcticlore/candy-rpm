@@ -479,10 +479,11 @@
    "slug": "LivacoNew/CrabFetch",
    "tagp": "v",
    "summary": "Extremely fast and featureful command-line fetcher",
-   "license": "MIT",
+   "license": "Apache-2.0",
    "bins": [
     "crabfetch"
    ],
+   "install_cmd": "install -Dpm0755 target/release/crab-fetch %{buildroot}%{_bindir}/crabfetch",
    "verify": true,
    "prio": 2,
    "use": "crabfetch"
@@ -2911,6 +2912,8 @@
    "bins": [
     "mprocs"
    ],
+   "rustflags": "--cfg rustix_use_libc",
+   "install_cmd": "install -Dpm0755 target/release/dekit %{buildroot}%{_bindir}/mprocs",
    "topdir": "%{name}-%{version}",
    "prio": 3,
    "boost": true,

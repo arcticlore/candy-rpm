@@ -1,9 +1,9 @@
 Name:           CrabFetch
-Version:        0.5.4
+Version:        0.5.5
 Release:        1%{?dist}
 Summary:        Extremely fast and featureful command-line fetcher
 
-License:        MIT
+License:        Apache-2.0
 URL:            https://github.com/LivacoNew/CrabFetch
 Source0:        %{name}-%{version}.tar.gz
 Source1:        %{name}-vendor-%{version}.tar.gz
@@ -36,7 +36,7 @@ Don't throw tomatoes - file issues instead.
 %cargo_build
 
 %install
-%cargo_install
+install -Dpm0755 target/release/crab-fetch %{buildroot}%{_bindir}/crabfetch
 rm -rf %{buildroot}%{_datadir}/cargo
 
 mkdir -p %{buildroot}%{_licensedir}/%{name}
@@ -47,5 +47,5 @@ for f in LICENSE* LICEN[CS]E.MD COPYING* COPYRIGHT* NOTICE*; do [ -e "$f" ] && c
 %{_bindir}/crabfetch
 
 %changelog
-* Tue Sep 22 2026 candy-bot <candy@localhost> - 0.5.4-1
+* Wed Dec 09 2026 candy-bot <candy@localhost> - 0.5.5-1
 - Автосборка из апстрим-релиза (terminal-eye-candy pipeline)

@@ -28,14 +28,16 @@ Don't throw tomatoes - file issues instead.
 %autosetup -N -a1 -n %{name}-%{version}
 
 %build
+export GOTOOLCHAIN=auto
 export GOFLAGS='-mod=vendor'
 export CGO_ENABLED=0
 export GOPATH=$(mktemp -d)
 export GOCACHE=$GOPATH/cache
-go build -trimpath -ldflags '-s -w' -o ascii-image-converter .
+mkdir -p .candy-out
+go build -trimpath -ldflags '-s -w' -o .candy-out/ascii-image-converter .
 
 %install
-install -Dpm0755 ascii-image-converter %{buildroot}%{_bindir}/ascii-image-converter
+install -Dpm0755 .candy-out/ascii-image-converter %{buildroot}%{_bindir}/ascii-image-converter
 
 mkdir -p %{buildroot}%{_licensedir}/%{name}
 for f in LICENSE* LICEN[CS]E.MD COPYING* COPYRIGHT* NOTICE*; do [ -e "$f" ] && cp -p "$f" %{buildroot}%{_licensedir}/%{name}/ || true; done
@@ -45,5 +47,5 @@ for f in LICENSE* LICEN[CS]E.MD COPYING* COPYRIGHT* NOTICE*; do [ -e "$f" ] && c
 %{_bindir}/ascii-image-converter
 
 %changelog
-* Tue Sep 22 2026 candy-bot <candy@localhost> - 1.13.1-1
+* Sat Nov 28 2026 candy-bot <candy@localhost> - 1.13.1-1
 - Автосборка из апстрим-релиза (terminal-eye-candy pipeline)

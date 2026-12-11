@@ -33,10 +33,11 @@ export GOFLAGS='-mod=vendor'
 export CGO_ENABLED=0
 export GOPATH=$(mktemp -d)
 export GOCACHE=$GOPATH/cache
-go build -trimpath -ldflags '-s -w' -o croc .
+mkdir -p .candy-out
+go build -trimpath -ldflags '-s -w' -o .candy-out/croc .
 
 %install
-install -Dpm0755 croc %{buildroot}%{_bindir}/croc
+install -Dpm0755 .candy-out/croc %{buildroot}%{_bindir}/croc
 
 mkdir -p %{buildroot}%{_licensedir}/%{name}
 for f in LICENSE* LICEN[CS]E.MD COPYING* COPYRIGHT* NOTICE*; do [ -e "$f" ] && cp -p "$f" %{buildroot}%{_licensedir}/%{name}/ || true; done
@@ -46,5 +47,5 @@ for f in LICENSE* LICEN[CS]E.MD COPYING* COPYRIGHT* NOTICE*; do [ -e "$f" ] && c
 %{_bindir}/croc
 
 %changelog
-* Thu Nov 26 2026 candy-bot <candy@localhost> - 11.6.6-1
+* Sat Nov 28 2026 candy-bot <candy@localhost> - 11.6.6-1
 - Автосборка из апстрим-релиза (terminal-eye-candy pipeline)
