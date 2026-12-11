@@ -3227,6 +3227,215 @@
    "boost": true,
    "use": "process-compose up — поднять стек из process-compose.yaml",
    "alt": "go install github.com/f1bonacc1/process-compose@latest"
+  },
+  {
+   "name": "monolith",
+   "eco": "cargo",
+   "host": "github",
+   "slug": "Y2Z/monolith",
+   "tagp": "v",
+   "summary": "Сохраняет веб-страницу целиком в один HTML-файл",
+   "license": "0BSD",
+   "bins": [
+    "monolith"
+   ],
+   "topdir": "%{name}-%{version}",
+   "prio": 1,
+   "boost": true,
+   "use": "monolith https://example.com -o page.html — страница со всеми ресурсами внутри",
+   "alt": "cargo install monolith"
+  },
+  {
+   "name": "sshs",
+   "eco": "cargo",
+   "host": "github",
+   "slug": "quantumsheep/sshs",
+   "tagp": "",
+   "summary": "Терминальный выбор хоста из ~/.ssh/config",
+   "license": "MIT",
+   "bins": [
+    "sshs"
+   ],
+   "topdir": "%{name}-%{version}",
+   "prio": 1,
+   "boost": true,
+   "use": "sshs — список хостов, Enter подключает",
+   "alt": "cargo install sshs"
+  },
+  {
+   "name": "hwatch",
+   "eco": "cargo",
+   "host": "github",
+   "slug": "blacknon/hwatch",
+   "tagp": "",
+   "summary": "watch с историей запусков и диффом вывода",
+   "license": "MIT",
+   "bins": [
+    "hwatch"
+   ],
+   "topdir": "%{name}-%{version}",
+   "prio": 1,
+   "boost": true,
+   "use": "hwatch -n 2 df -h — стрелками листать историю, d показывает дифф",
+   "alt": "cargo install hwatch"
+  },
+  {
+   "name": "yj",
+   "eco": "go",
+   "host": "github",
+   "slug": "sclevine/yj",
+   "tagp": "v",
+   "summary": "Конвертер YAML, TOML, JSON и HCL в обе стороны",
+   "license": "Apache-2.0",
+   "bins": [
+    "yj"
+   ],
+   "gpkg": ".",
+   "topdir": "%{name}-%{version}",
+   "prio": 1,
+   "boost": true,
+   "use": "yj -yj < config.yaml — YAML в JSON",
+   "alt": "go install github.com/sclevine/yj/v5@latest"
+  },
+  {
+   "name": "kmon",
+   "eco": "cargo",
+   "host": "github",
+   "slug": "orhun/kmon",
+   "tagp": "v",
+   "summary": "Терминальный менеджер модулей ядра Linux",
+   "license": "GPL-3.0-only",
+   "bins": [
+    "kmon"
+   ],
+   "topdir": "%{name}-%{version}",
+   "prio": 2,
+   "boost": true,
+   "use": "kmon — список модулей, поиск и выгрузка",
+   "alt": "cargo install kmon"
+  },
+  {
+   "name": "halp",
+   "eco": "cargo",
+   "host": "github",
+   "slug": "orhun/halp",
+   "tagp": "v",
+   "summary": "Находит справку по незнакомой консольной утилите",
+   "license": "MIT OR Apache-2.0",
+   "bins": [
+    "halp"
+   ],
+   "topdir": "%{name}-%{version}",
+   "prio": 2,
+   "boost": true,
+   "use": "halp tar — соберёт --help, версию и страницу man",
+   "alt": "cargo install halp"
+  },
+  {
+   "name": "rust-parallel",
+   "eco": "cargo",
+   "host": "github",
+   "slug": "aaronriekenberg/rust-parallel",
+   "tagp": "v",
+   "summary": "Параллельный запуск команд, замена GNU parallel",
+   "license": "MIT",
+   "bins": [
+    "rust-parallel"
+   ],
+   "topdir": "%{name}-%{version}",
+   "prio": 2,
+   "boost": true,
+   "use": "cat urls.txt | rust-parallel -j4 curl -sO — четыре загрузки разом",
+   "alt": "cargo install rust-parallel"
+  },
+  {
+   "name": "rustscan",
+   "eco": "cargo",
+   "host": "github",
+   "slug": "bee-san/RustScan",
+   "tagp": "",
+   "summary": "Быстрый сканер портов с передачей результата в nmap",
+   "license": "GPL-3.0-only",
+   "bins": [
+    "rustscan"
+   ],
+   "topdir": "%{name}-%{version}",
+   "prio": 2,
+   "boost": true,
+   "use": "rustscan -a 192.168.1.1 — порты, затем nmap по найденным",
+   "alt": "cargo install rustscan"
+  },
+  {
+   "name": "jless",
+   "eco": "cargo",
+   "host": "github",
+   "slug": "PaulJuliusMartinez/jless",
+   "tagp": "v",
+   "summary": "Просмотрщик JSON с сворачиванием и поиском",
+   "license": "MIT",
+   "bins": [
+    "jless"
+   ],
+   "topdir": "%{name}-%{version}",
+   "prio": 2,
+   "boost": true,
+   "use": "jless data.json — стрелки сворачивают узлы, / ищет",
+   "alt": "cargo install jless"
+  },
+  {
+   "name": "binsider",
+   "eco": "cargo",
+   "host": "github",
+   "slug": "orhun/binsider",
+   "tagp": "v",
+   "summary": "Разбор ELF-бинарников в терминале",
+   "license": "MIT OR Apache-2.0",
+   "bins": [
+    "binsider"
+   ],
+   "topdir": "%{name}-%{version}",
+   "prio": 2,
+   "boost": true,
+   "use": "binsider /usr/bin/ls — секции, символы, зависимости",
+   "alt": "cargo install binsider"
+  },
+  {
+   "name": "lnav",
+   "eco": "c-make",
+   "host": "github",
+   "slug": "tstack/lnav",
+   "tagp": "v",
+   "summary": "Просмотр и анализ логов с автоопределением формата",
+   "license": "BSD-2-Clause",
+   "bins": [
+    "lnav"
+   ],
+   "install_cmd": "install -Dpm0755 src/lnav %{buildroot}%{_bindir}/lnav",
+   "noman": true,
+   "topdir": "%{name}-%{version}",
+   "prio": 2,
+   "use": "lnav /var/log/messages — подсветка, SQL-запросы по логу",
+   "alt": "пакет lnav из официального репозитория дистрибутива",
+   "enabled": false,
+   "note": "В Fedora пакет уже есть в основном репозитории (fedora44: lnav 0.13.2) — своя сборка не нужна. Запись оставлена для паритета имён с parity-репозиторием."
+  },
+  {
+   "name": "diskonaut",
+   "eco": "cargo",
+   "host": "github",
+   "slug": "imsnif/diskonaut",
+   "tagp": "",
+   "summary": "Визуальный обход диска: что занимает место",
+   "license": "MIT",
+   "bins": [
+    "diskonaut"
+   ],
+   "topdir": "%{name}-%{version}",
+   "prio": 3,
+   "use": "diskonaut ~ — карта каталогов, Enter углубляет",
+   "alt": "cargo install diskonaut",
+   "enabled": false,
+   "note": "В Fedora пакет уже есть в основном репозитории (fedora44: diskonaut 0.11.0) — своя сборка не нужна. Запись оставлена для паритета имён с parity-репозиторием."
   }
  ]
 }
