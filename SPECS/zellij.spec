@@ -1,5 +1,5 @@
 Name:           zellij
-Version:        0.45.1
+Version:        0.46.1
 Release:        1%{?dist}
 Summary:        Terminal workspace with panels, plugins and layouts
 # ВНИМАНИЕ: экспериментальная сборка, может падать на отдельных архитектурах
@@ -50,5 +50,5 @@ for f in LICENSE* LICEN[CS]E.MD COPYING* COPYRIGHT* NOTICE*; do [ -e "$f" ] && c
 %{_bindir}/zellij
 
 %changelog
-* Tue Sep 22 2026 candy-bot <candy@localhost> - 0.45.1-1
+* Fri Dec 11 2026 candy-bot <candy@localhost> - 0.46.1-1
 - Автосборка из апстрим-релиза (terminal-eye-candy pipeline)

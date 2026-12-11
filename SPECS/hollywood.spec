@@ -1,5 +1,5 @@
 Name:           hollywood
-Version:        1.25
+Version:        1.26
 Release:        1%{?dist}
 Summary:        Fill your console with Hollywood melodrama technobabble
 
@@ -48,5 +48,5 @@ for f in LICENSE* LICEN[CS]E.MD COPYING* COPYRIGHT* NOTICE*; do [ -e "$f" ] && c
 /usr/libexec/hollywood
 
 %changelog
-* Tue Sep 22 2026 candy-bot <candy@localhost> - 1.25-1
+* Fri Dec 11 2026 candy-bot <candy@localhost> - 1.26-1
 - Автосборка из апстрим-релиза (terminal-eye-candy pipeline)
