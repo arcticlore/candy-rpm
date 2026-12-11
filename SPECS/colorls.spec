@@ -51,5 +51,5 @@ for f in LICENSE* LICEN[CS]E.MD COPYING* COPYRIGHT* NOTICE*; do [ -e "$f" ] && c
 %{_bindir}/colorls
 
 %changelog
-* Fri Sep 25 2026 candy-bot <candy@localhost> - 1.5.0-1
+* Fri Dec 11 2026 candy-bot <candy@localhost> - 1.5.0-1
 - Автосборка из апстрим-релиза (terminal-eye-candy pipeline)

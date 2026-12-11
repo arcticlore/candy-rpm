@@ -1,5 +1,5 @@
 Name:           kmon
-Version:        1.7.1
+Version:        0
 Release:        1%{?dist}
 Summary:        Терминальный менеджер модулей ядра Linux
 
@@ -47,5 +47,5 @@ for f in LICENSE* LICEN[CS]E.MD COPYING* COPYRIGHT* NOTICE*; do [ -e "$f" ] && c
 %{_bindir}/kmon
 
 %changelog
-* Sat Nov 28 2026 candy-bot <candy@localhost> - 1.7.1-1
+* Fri Dec 11 2026 candy-bot <candy@localhost> - 0-1
 - Автосборка из апстрим-релиза (terminal-eye-candy pipeline)

@@ -18,7 +18,7 @@ class TestGenSpecs:
         supported_ecos = {"cargo", "go", "npm", "gem", "nim", "zig",
                          "python-pkg", "python-script", "script",
                          "c-custom", "c-make", "c-cmake", "c-autotools", "meson", "custom",
-                         "haskell"}
+                         "haskell", "prebuilt"}
         actual_ecos = set(p.get("eco", "") for p in pkgs_json["packages"])
         unsupported = actual_ecos - supported_ecos
         assert not unsupported, f"Неподдерживаемые экосистемы: {unsupported}"
@@ -242,3 +242,75 @@ class TestGoBuildOutput:
         spec = self._spec()
         assert "install -Dpm0755 .candy-out/dive %{buildroot}%{_bindir}/dive" in spec
         assert "install -Dpm0755 dive %{buildroot}" not in spec
+
+
+class TestPrebuiltBundle:
+    """Экосистема prebuilt: официальные release-ассеты вместо сборки."""
+
+    THRONE = {
+        "name": "Throne", "eco": "prebuilt", "host": "github",
+        "slug": "throneproj/Throne", "license": "GPL-3.0-or-later",
+        "summary": "клиент прокси", "bins": ["Throne", "thronectl"],
+        "br": ["unzip"], "req": ["libxcb"], "topdir": "Throne",
+        "assets": {"x86_64": "Throne-%{version}-linux-amd64.zip",
+                   "aarch64": "Throne-%{version}-linux-arm64.zip"},
+        "bundle": {"root": "Throne", "dest": "/opt/Throne",
+                   "exec": ["Throne", "thronectl"], "icon": "Throne.png",
+                   "desktop": {"name": "Throne", "comment": "прокси",
+                               "exec": "Throne", "categories": "Network;",
+                               "wmclass": "Throne"}},
+    }
+
+    def _spec(self, extra=None):
+        import gen_specs
+        p = dict(self.THRONE)
+        if extra is not None:
+            p.update(extra)
+        m = gen_specs.Package(**p)
+        return gen_specs.render("Throne", "1.4.6", {"Throne": m})
+
+    def test_assets_become_sources(self):
+        """Оба арх-ассета попадают в SRPM, выбор идёт по %{_arch}."""
+        s = self._spec()
+        assert "Source0:        Throne-%{version}-linux-amd64.zip" in s
+        assert "Source1:        Throne-%{version}-linux-arm64.zip" in s
+        assert 'x86_64) T="%{SOURCE0}";;' in s
+        assert 'aarch64) T="%{SOURCE1}";;' in s
+        assert "unsupported arch" in s
+
+    def test_bundle_tree_and_wrappers(self):
+        """Дерево кладётся целиком, в %{_bindir} — обёртки, а не бинарники."""
+        s = self._spec()
+        assert 'cp -a "$TMPD/Throne/." %{buildroot}/opt/Throne/' in s
+        assert 'exec /opt/Throne/Throne "$@"' in s
+        assert 'exec /opt/Throne/thronectl "$@"' in s
+        assert "%{_bindir}/thronectl" in s
+        assert "install -Dm0755" not in s
+
+    def test_desktop_and_icon(self):
+        """.desktop с экранированным %%U и иконка в hicolor."""
+        s = self._spec()
+        assert "Exec=/opt/Throne/Throne %%U" in s
+        assert "Categories=Network;" in s
+        assert "StartupWMClass=Throne" in s
+        assert "icons/hicolor/256x256/apps/%{name}.png" in s
+
+    def test_bundled_libs_not_in_provides(self):
+        """Свой Qt внутри бандла не должен перебивать системный."""
+        s = self._spec()
+        assert "%global __provides_exclude_from ^/opt/Throne/.*$" in s
+        assert "%global __requires_exclude_from ^/opt/Throne/.*$" in s
+
+    def test_no_network_and_no_build(self):
+        """В buildroot ничего не скачивается и не собирается."""
+        s = self._spec()
+        assert "curl" not in s and "git clone" not in s
+        body = s[s.index("%build"):s.index("%install")]
+        assert "go build" not in body and "cargo" not in body
+
+    def test_single_binary_mode_unchanged(self):
+        """Без bundle остаётся прежний режим одиночного бинарника."""
+        s = self._spec({"bundle": {}, "bins": ["Throne"]})
+        assert 'install -Dm0755 "$TMPD/Throne/%{name}" %{buildroot}%{_bindir}/%{name}' in s
+        assert "/opt/Throne" not in s
+        assert "%{_licensedir}/%{name}" in s

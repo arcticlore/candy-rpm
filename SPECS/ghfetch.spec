@@ -48,5 +48,5 @@ for f in LICENSE* LICEN[CS]E.MD COPYING* COPYRIGHT* NOTICE*; do [ -e "$f" ] && c
 %{_bindir}/ghfetch
 
 %changelog
-* Sat Oct 03 2026 candy-bot <candy@localhost> - 20260925.4b44a4f-1
+* Fri Dec 11 2026 candy-bot <candy@localhost> - 20260925.4b44a4f-1
 - Автосборка из апстрим-релиза (terminal-eye-candy pipeline)

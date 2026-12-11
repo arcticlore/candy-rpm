@@ -47,5 +47,5 @@ for f in LICENSE* LICEN[CS]E.MD COPYING* COPYRIGHT* NOTICE*; do [ -e "$f" ] && c
 %{_bindir}/bandwhich
 
 %changelog
-* Tue Sep 22 2026 candy-bot <candy@localhost> - 0.23.1-1
+* Fri Dec 11 2026 candy-bot <candy@localhost> - 0.23.1-1
 - Автосборка из апстрим-релиза (terminal-eye-candy pipeline)

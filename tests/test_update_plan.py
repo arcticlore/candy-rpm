@@ -823,3 +823,34 @@ class TestBoostedOrder(unittest.TestCase):
             max_wave=1, pkgs=pkgs, state={}, upstream=upstream,
             published={}, active=set(), chroots=up.EXPECTED_CHROOTS)
         self.assertEqual(res["plan"], ["fresh"])
+
+
+class TestAlwaysPriority(unittest.TestCase):
+    """Флаг always: постоянный высший приоритет, не снимается публикацией."""
+
+    PKGS = [{"name": "a"}, {"name": "Throne", "always": True, "boost": True},
+            {"name": "b", "boost": True}, {"name": "c"}]
+    ORDER = ["a", "Throne", "b", "c"]
+
+    def test_always_goes_first(self):
+        assert up.boosted_order(self.PKGS, self.ORDER, state={})[0] == "Throne"
+
+    def test_always_survives_publication(self):
+        """Главное отличие от boost: запись в state ничего не меняет."""
+        st = {"Throne": {"ver": "1.4.6"}, "b": {"ver": "1"}}
+        got = up.boosted_order(self.PKGS, self.ORDER, state=st)
+        assert got[0] == "Throne"
+        assert got.index("b") > got.index("a"), "у b буст обязан сняться"
+
+    def test_always_outranks_boost(self):
+        got = up.boosted_order(self.PKGS, self.ORDER, state={})
+        assert got.index("Throne") < got.index("b")
+
+    def test_no_duplicates_and_same_members(self):
+        got = up.boosted_order(self.PKGS, self.ORDER, state={})
+        assert sorted(got) == sorted(self.ORDER)
+        assert len(got) == len(set(got))
+
+    def test_order_untouched_without_flags(self):
+        plain = [{"name": n} for n in self.ORDER]
+        assert up.boosted_order(plain, self.ORDER, state={}) == self.ORDER
