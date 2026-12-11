@@ -1,5 +1,5 @@
 Name:           jnv
-Version:        0.7.1
+Version:        0
 Release:        1%{?dist}
 Summary:        Интерактивный просмотр JSON с живым jq-фильтром
 
@@ -47,5 +47,5 @@ for f in LICENSE* LICEN[CS]E.MD COPYING* COPYRIGHT* NOTICE*; do [ -e "$f" ] && c
 %{_bindir}/jnv
 
 %changelog
-* Fri Nov 20 2026 candy-bot <candy@localhost> - 0.7.1-1
+* Fri Dec 11 2026 candy-bot <candy@localhost> - 0-1
 - Автосборка из апстрим-релиза (terminal-eye-candy pipeline)

@@ -54,5 +54,5 @@ for f in LICENSE* LICEN[CS]E.MD COPYING* COPYRIGHT* NOTICE*; do [ -e "$f" ] && c
 %{_bindir}/ya
 
 %changelog
-* Fri Sep 25 2026 candy-bot <candy@localhost> - 26.8.15-1
+* Fri Dec 11 2026 candy-bot <candy@localhost> - 26.8.15-1
 - Автосборка из апстрим-релиза (terminal-eye-candy pipeline)

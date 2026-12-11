@@ -505,14 +505,24 @@ def boosted_order(pkgs: list[dict], order: list[str],
     Отсюда главное свойство: буст снимается САМ. После первой успешной
     сборки имя появляется в state, условие перестаёт выполняться, и пакет
     возвращается на своё обычное место. Чистить pkgs.json не нужно.
+
+    Флаг "always" — отдельный, более сильный приоритет: он идёт перед
+    бустом и, в отличие от него, НЕ снимается после публикации, потому что
+    не смотрит в state вообще. Нужен там, где устаревшая версия означает
+    неработающую программу, а не отложенную косметику. Пакет с обоими
+    флагами считается только один раз, в группе always.
     """
     st = state or {}
+    always = [p.get("name") for p in pkgs if p.get("always") and p.get("name")]
     boost = [p.get("name") for p in pkgs
-             if p.get("boost") and p.get("name") and p.get("name") not in st]
-    if not boost:
+             if p.get("boost") and p.get("name") and p.get("name") not in st
+             and not p.get("always")]
+    if not always and not boost:
         return order
-    bset = set(boost)
-    return [n for n in order if n in bset] + [n for n in order if n not in bset]
+    aset, bset = set(always), set(boost)
+    return ([n for n in order if n in aset]
+            + [n for n in order if n in bset]
+            + [n for n in order if n not in aset and n not in bset])
 
 
 def effective_with_allowlist(pkgs: list[dict], allowlist_raw: str,

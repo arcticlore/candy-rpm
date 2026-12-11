@@ -1,5 +1,5 @@
 Name:           lazysql
-Version:        0.7.0
+Version:        0
 Release:        1%{?dist}
 Summary:        TUI-клиент SQL (postgres/mysql/sqlite) в духе lazygit
 
@@ -47,5 +47,5 @@ for f in LICENSE* LICEN[CS]E.MD COPYING* COPYRIGHT* NOTICE*; do [ -e "$f" ] && c
 %{_bindir}/lazysql
 
 %changelog
-* Sat Nov 28 2026 candy-bot <candy@localhost> - 0.7.0-1
+* Fri Dec 11 2026 candy-bot <candy@localhost> - 0-1
 - Автосборка из апстрим-релиза (terminal-eye-candy pipeline)

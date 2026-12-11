@@ -19,6 +19,66 @@ PKGR=$(echo "$M" | jq -r '.pkg // .name')
 TAGP=$(echo "$M" | jq -r '.tagp // ""')
 TAG="$TAGP$VER"
 
+ECO=$(echo "$M" | jq -r .eco)
+
+# --- prebuilt: официальные release-ассеты (нет сборки из исходников) ---
+if [ "$ECO" = "prebuilt" ]; then
+    RUNDIR="logs/runs/$(date +%Y%m%d-%H%M%S)-$NAME"
+    mkdir -p "$RUNDIR"
+    exec > >(tee -a "$RUNDIR/full.log") 2>&1
+
+    dl() { curl -fL --retry 5 --retry-all-errors --connect-timeout 20 --max-time 900 -o "$2" "$1"; }
+
+    echo ">> [prebuilt] $NAME-$VER: официальные release-ассеты вместо сборки"
+    FAIL2=0
+    while IFS= read -r tmpl; do
+        [ -z "$tmpl" ] && continue
+        A=$(printf '%s' "$tmpl" | sed "s|%{version}|$VER|g")
+        U="https://github.com/$SLUG/releases/download/$TAG/$A"
+        if [ -f "SOURCES/$A" ]; then
+            echo "  >> SOURCES/$A уже есть — закачка пропущена" >&2
+        else
+            echo "  >> качаю $U" >&2
+            dl "$U" "SOURCES/$A.tmp" || { echo "[FAIL] $NAME: не удалось скачать $U" >&2; FAIL2=1; continue; }
+            if dl "$U.sha512" "SOURCES/$A.sha512.tmp"; then
+                mv "SOURCES/$A.sha512.tmp" "SOURCES/$A.sha512"
+                mv "SOURCES/$A.tmp" "SOURCES/$A"
+                if ! ( cd SOURCES && sha512sum -c "$A.sha512" ); then
+                    echo "[FAIL] $NAME: sha512 не совпал для $A" >&2
+                    FAIL2=1; rm -f "SOURCES/$A" "SOURCES/$A.sha512"; continue
+                fi
+            else
+                # Апстрим не выкладывает .sha512 рядом с ассетом (Throne и подобные).
+                # Берём эталон из самого GitHub API: поле digest релизного ассета.
+                # Нет ни сайдкара, ни digest — считаем ассет непроверяемым и выходим.
+                rm -f "SOURCES/$A.sha512.tmp"
+                EXP=$(curl -fsSL -H "Accept: application/vnd.github+json" \
+                        ${GITHUB_TOKEN:+-H "Authorization: Bearer $GITHUB_TOKEN"} \
+                        "https://api.github.com/repos/$SLUG/releases/tags/$TAG" \
+                      | jq -r --arg a "$A" '.assets[]? | select(.name==$a) | .digest // empty' \
+                      | sed 's/^sha256://')
+                if [ -z "$EXP" ]; then
+                    echo "[FAIL] $NAME: для $A нет ни .sha512, ни digest в API" >&2
+                    FAIL2=1; rm -f "SOURCES/$A.tmp"; continue
+                fi
+                GOT=$(sha256sum "SOURCES/$A.tmp" | cut -d' ' -f1)
+                if [ "$EXP" != "$GOT" ]; then
+                    echo "[FAIL] $NAME: sha256 не совпал для $A (ожидался $EXP, получен $GOT)" >&2
+                    FAIL2=1; rm -f "SOURCES/$A.tmp"; continue
+                fi
+                echo "  >> $A проверен по digest из GitHub API: sha256:$GOT" >&2
+                mv "SOURCES/$A.tmp" "SOURCES/$A"
+            fi
+        fi
+    done <<< "$(echo "$M" | jq -r '.assets // {} | to_entries[] | .value')"
+    [ "$FAIL2" -eq 0 ] || { echo "[SKIP] $NAME: ассеты недоступны/некорректны" | tee -a logs/make-srpm.log; exit 2; }
+
+    bin/gen_specs.py "$NAME" "$VER" > "SPECS/$NAME.spec"
+    rpmbuild -bs --define "_topdir $ROOT" "SPECS/$NAME.spec"
+    echo "[OK] SRPMS/ содержит свежий $NAME-$VER src.rpm (prebuilt: $(echo "$M" | jq -c '.assets'))"
+    exit 0
+fi
+
 SRC="SOURCES/$NAME-$VER.tar.gz"
 
 src_url() {
@@ -109,8 +169,6 @@ PY
     fi
     [ -n "$OK" ] || { echo "[SKIP] $NAME: сорцы недоступны (404/сеть)" | tee -a logs/make-srpm.log; exit 2; }
 fi
-
-ECO=$(echo "$M" | jq -r .eco)
 
 extract() {  # extract SRC -> tmpdir (срезаем верхний каталог)
     local d; d=$(mktemp -d "${TMPDIR:-/tmp}/vend-XXXXXX")

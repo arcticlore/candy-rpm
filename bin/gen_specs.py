@@ -62,6 +62,9 @@ class Package:
     npmbin: str = ""
     entry: str = "cli.js"
     share: Share | None = None
+    assets: dict[str, str] = field(default_factory=dict)
+    bundle: dict[str, Any] = field(default_factory=dict)
+    man1: bool = False
     build_cmd: str = "true"
     build_env: list[str] = field(default_factory=list)
     rustflags: str = ""
@@ -153,6 +156,9 @@ def load_pkgs(path: Path) -> PkgsFile:
                 npmbin=p.get("npmbin", ""),
                 entry=p.get("entry", "cli.js"),
                 share=share,
+                assets=p.get("assets", {}),
+                bundle=p.get("bundle", {}),
+                man1=p.get("man1", False),
                 build_cmd=p.get("build_cmd", "true"),
                 build_env=p.get("build_env", []),
                 rustflags=p.get("rustflags", ""),
@@ -221,7 +227,14 @@ def header(m: Package, ver: str) -> list[str]:
     url = url_map.get(m.host, m.url or "https://example.com")
 
     srcs = ["Source0:        %{name}-%{version}.tar.gz"]
-    if m.eco == "cargo":
+    if m.eco == "prebuilt":
+        # Официальные release-ассеты (по одному архиву на архитектуру) —
+        # оба попадают в SRPM, %install выбирает нужный по %{_arch}.
+        srcs = [
+            f"Source{i}:        {asset}"
+            for i, asset in enumerate(m.assets.values())
+        ]
+    elif m.eco == "cargo":
         srcs.append("Source1:        %{name}-vendor-%{version}.tar.gz")
     elif m.eco in ("go", "npm"):
         srcs.append("Source1:        %{name}-node-vendor-%{version}.tar.gz")
@@ -245,6 +258,14 @@ def header(m: Package, ver: str) -> list[str]:
     lines += ["", f"License:        {lic}", f"URL:            {url}"] + srcs
     lines.append("%global debug_package %{nil}")
     lines.append("%global _unpackaged_files_terminate_build 0")
+    if m.eco == "prebuilt" and m.bundle:
+        # Внутри бандла лежат свои Qt-библиотеки. Без этих двух строк rpm
+        # объявит их в Provides (перебьёт системный Qt у пользователя) и
+        # потребует в Requires сам у себя. Реальные внешние зависимости
+        # перечислены в req пакета.
+        dest = m.bundle.get("dest", "/opt/%{name}")
+        lines.append(f"%global __provides_exclude_from ^{dest}/.*$")
+        lines.append(f"%global __requires_exclude_from ^{dest}/.*$")
     lines.append("")
 
     return lines
@@ -773,6 +794,122 @@ def body_zig(m: Package, br: list[str], req: list[str]) -> str:
     return "\n".join(out) + "\n"
 
 
+def body_prebuilt(m: Package, br: list[str], req: list[str]) -> str:
+    """Generate body for prebuilt (official release-asset) ecosystem.
+
+    Сборка из исходников не выполняется и сеть в buildroot не нужна: все
+    апстрим-архивы лежат внутри SRPM как SourceN, а %install выбирает нужный
+    по %{_arch}. Два режима:
+
+      * одиночный бинарь — архив содержит исполняемый файл и LICENSE рядом;
+      * bundle — приложение приезжает каталогом (Qt-бандл со своими .so).
+        Бинарь ищет библиотеки через RUNPATH $ORIGIN/usr/lib, поэтому дерево
+        переносится в dest как есть, а в %{_bindir} кладутся обёртки.
+    """
+    out: list[str] = []
+    add_br_req(out, br or [], req or [])
+    top = m.topdir or "%{name}-%{version}"
+    case_lines = ["case %{_arch} in"]
+    for i, (arch, _) in enumerate(m.assets.items()):
+        case_lines.append(f'  {arch}) T="%{{SOURCE{i}}}";;')
+    case_lines += [
+        '  *) echo "%{name}: unsupported arch %{_arch}" >&2; exit 1;;',
+        "esac",
+    ]
+    unpack = (
+        'unzip -qq "$T" -d "$TMPD"'
+        if any(a.endswith(".zip") for a in m.assets.values())
+        else 'tar -xzf "$T" -C "$TMPD"'
+    )
+
+    out += [
+        "",
+        "%prep",
+        "# официальный prebuilt-ассет из апстрим-релиза — сборка из исходников",
+        "# не выполняется, сеть в buildroot не используется",
+        "",
+        "%build",
+        "# сборка не требуется: готовый бинарник из официального релиза",
+        "",
+        "%install",
+        "mkdir -p %{buildroot}%{_bindir}",
+        *case_lines,
+        "TMPD=$(mktemp -d)",
+        unpack,
+    ]
+
+    if m.bundle:
+        b = m.bundle
+        dest = b.get("dest", "/opt/%{name}")
+        root = b.get("root") or top
+        out += [
+            f"mkdir -p %{{buildroot}}{dest}",
+            f'cp -a "$TMPD/{root}/." %{{buildroot}}{dest}/',
+        ]
+        for exe in b.get("exec", []):
+            out += [
+                f"cat > %{{buildroot}}%{{_bindir}}/{exe} <<'CANDY_WRAPPER'",
+                "#!/bin/sh",
+                f'exec {dest}/{exe} "$@"',
+                "CANDY_WRAPPER",
+                f"chmod 0755 %{{buildroot}}%{{_bindir}}/{exe}",
+            ]
+        if b.get("icon"):
+            out.append(
+                f"install -Dm0644 \"$TMPD/{root}/{b['icon']}\" "
+                f"%{{buildroot}}%{{_datadir}}/icons/hicolor/256x256/apps/%{{name}}.png"
+            )
+        d = b.get("desktop")
+        if d:
+            # %% — иначе rpm съест %U как макрос ещё при разборе спеки
+            out += [
+                "mkdir -p %{buildroot}%{_datadir}/applications",
+                "cat > %{buildroot}%{_datadir}/applications/%{name}.desktop <<'CANDY_DESKTOP'",
+                "[Desktop Entry]",
+                "Type=Application",
+                f"Name={d.get('name', m.name)}",
+                f"Comment={d.get('comment', m.summary or m.name)}",
+                f"Exec={dest}/{d.get('exec', b.get('exec', [m.name])[0])} %%U",
+                "Icon=%{name}",
+                f"Terminal={'true' if d.get('terminal') else 'false'}",
+                f"Categories={d.get('categories', 'Utility;')}",
+                f"StartupWMClass={d.get('wmclass', m.name)}",
+                "CANDY_DESKTOP",
+            ]
+        out += ['rm -rf "$TMPD"', "", "%files"]
+        for exe in b.get("exec", []):
+            out.append(f"%{{_bindir}}/{exe}")
+        out.append(dest)
+        if d:
+            out.append("%{_datadir}/applications/%{name}.desktop")
+        if b.get("icon"):
+            out.append("%{_datadir}/icons/hicolor/256x256/apps/%{name}.png")
+        if b.get("license_in_bundle"):
+            out.append(f"%license {dest}/{b['license_in_bundle']}")
+        return "\n".join(out) + "\n"
+
+    out.append(
+        f'install -Dm0755 "$TMPD/{top}/%{{name}}" %{{buildroot}}%{{_bindir}}/%{{name}}'
+    )
+    if m.man1:
+        out.append(
+            f'install -Dm0644 "$TMPD/{top}/man/%{{name}}.1" %{{buildroot}}%{{_mandir}}/man1/%{{name}}.1'
+        )
+    else:
+        out.append(f'rm -f "$TMPD/{top}/man/%{{name}}.1" || :')
+    out.append(
+        f'install -Dm0644 "$TMPD/{top}/LICENSE" %{{buildroot}}%{{_licensedir}}/%{{name}}/LICENSE'
+    )
+    out += ['rm -rf "$TMPD"', "", "%files"]
+    for b2 in m.bins or ["%{name}"]:
+        out.append(f"%{{_bindir}}/{b2}")
+    out.append("%{_licensedir}/%{name}")
+    if m.man1:
+        out.append("%{_mandir}/man1/%{name}.1*")
+
+    return "\n".join(out) + "\n"
+
+
 def body_custom(m: Package, br: list[str], req: list[str]) -> str:
     """Generate body for custom ecosystem."""
     out: list[str] = []
@@ -832,6 +969,7 @@ BODIES: dict[str, Any] = {
     "custom": body_custom,
     "zig": body_zig,
     "haskell": body_haskell,
+    "prebuilt": body_prebuilt,
 }
 
 

@@ -1,5 +1,5 @@
 Name:           systemctl-tui
-Version:        0.8.0
+Version:        0
 Release:        1%{?dist}
 Summary:        Просмотр и управление systemd-юнитами в терминале
 
@@ -47,5 +47,5 @@ for f in LICENSE* LICEN[CS]E.MD COPYING* COPYRIGHT* NOTICE*; do [ -e "$f" ] && c
 %{_bindir}/systemctl-tui
 
 %changelog
-* Fri Nov 20 2026 candy-bot <candy@localhost> - 0.8.0-1
+* Fri Dec 11 2026 candy-bot <candy@localhost> - 0-1
 - Автосборка из апстрим-релиза (terminal-eye-candy pipeline)

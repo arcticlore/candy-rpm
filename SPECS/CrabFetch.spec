@@ -1,5 +1,5 @@
 Name:           CrabFetch
-Version:        0.5.5
+Version:        0.5.4
 Release:        1%{?dist}
 Summary:        Extremely fast and featureful command-line fetcher
 
@@ -47,5 +47,5 @@ for f in LICENSE* LICEN[CS]E.MD COPYING* COPYRIGHT* NOTICE*; do [ -e "$f" ] && c
 %{_bindir}/crabfetch
 
 %changelog
-* Wed Dec 09 2026 candy-bot <candy@localhost> - 0.5.5-1
+* Fri Dec 11 2026 candy-bot <candy@localhost> - 0.5.4-1
 - Автосборка из апстрим-релиза (terminal-eye-candy pipeline)

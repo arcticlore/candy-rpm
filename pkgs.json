@@ -3436,6 +3436,62 @@
    "alt": "cargo install diskonaut",
    "enabled": false,
    "note": "В Fedora пакет уже есть в основном репозитории (fedora44: diskonaut 0.11.0) — своя сборка не нужна. Запись оставлена для паритета имён с parity-репозиторием."
+  },
+  {
+   "name": "Throne",
+   "eco": "prebuilt",
+   "host": "github",
+   "slug": "throneproj/Throne",
+   "tagp": "",
+   "summary": "Графический клиент прокси на Qt6 (sing-box и Xray)",
+   "license": "GPL-3.0-or-later",
+   "bins": [
+    "Throne",
+    "thronectl"
+   ],
+   "br": [
+    "unzip"
+   ],
+   "req": [
+    "dbus-libs",
+    "fontconfig",
+    "freetype",
+    "glib2",
+    "libX11",
+    "libX11-xcb",
+    "libglvnd-egl",
+    "libglvnd-glx",
+    "libxcb",
+    "libxkbcommon",
+    "libstdc++",
+    "libgcc"
+   ],
+   "topdir": "Throne",
+   "prio": 1,
+   "always": true,
+   "boost": true,
+   "enabled": true,
+   "exp": false,
+   "assets": {
+    "x86_64": "Throne-%{version}-linux-amd64.zip",
+    "aarch64": "Throne-%{version}-linux-arm64.zip"
+   },
+   "bundle": {
+    "root": "Throne",
+    "dest": "/opt/Throne",
+    "exec": [
+     "Throne",
+     "thronectl"
+    ],
+    "icon": "Throne.png",
+    "desktop": {
+     "name": "Throne",
+     "comment": "Клиент прокси (sing-box и Xray)",
+     "exec": "Throne",
+     "categories": "Network;",
+     "wmclass": "Throne"
+    }
+   }
   }
  ]
 }

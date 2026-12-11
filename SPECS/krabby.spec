@@ -1,5 +1,5 @@
 Name:           krabby
-Version:        0.3.0
+Version:        0
 Release:        1%{?dist}
 Summary:        Печать спрайтов покемонов в терминале
 
@@ -47,5 +47,5 @@ for f in LICENSE* LICEN[CS]E.MD COPYING* COPYRIGHT* NOTICE*; do [ -e "$f" ] && c
 %{_bindir}/krabby
 
 %changelog
-* Fri Nov 20 2026 candy-bot <candy@localhost> - 0.3.0-1
+* Fri Dec 11 2026 candy-bot <candy@localhost> - 0-1
 - Автосборка из апстрим-релиза (terminal-eye-candy pipeline)
