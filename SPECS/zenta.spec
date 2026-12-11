@@ -29,14 +29,16 @@ Don't throw tomatoes - file issues instead.
 %autosetup -N -a1 -n %{name}-%{version}
 
 %build
+export GOTOOLCHAIN=auto
 export GOFLAGS='-mod=vendor'
 export CGO_ENABLED=0
 export GOPATH=$(mktemp -d)
 export GOCACHE=$GOPATH/cache
-go build -trimpath -ldflags '-s -w' -o zenta .
+mkdir -p .candy-out
+go build -trimpath -ldflags '-s -w' -o .candy-out/zenta .
 
 %install
-install -Dpm0755 zenta %{buildroot}%{_bindir}/zenta
+install -Dpm0755 .candy-out/zenta %{buildroot}%{_bindir}/zenta
 
 mkdir -p %{buildroot}%{_licensedir}/%{name}
 for f in LICENSE* LICEN[CS]E.MD COPYING* COPYRIGHT* NOTICE*; do [ -e "$f" ] && cp -p "$f" %{buildroot}%{_licensedir}/%{name}/ || true; done
@@ -46,5 +48,5 @@ for f in LICENSE* LICEN[CS]E.MD COPYING* COPYRIGHT* NOTICE*; do [ -e "$f" ] && c
 %{_bindir}/zenta
 
 %changelog
-* Tue Sep 22 2026 candy-bot <candy@localhost> - 1.1.0-1
+* Sat Nov 28 2026 candy-bot <candy@localhost> - 1.1.0-1
 - Автосборка из апстрим-релиза (terminal-eye-candy pipeline)
