@@ -47,5 +47,5 @@ for f in LICENSE* LICEN[CS]E.MD COPYING* COPYRIGHT* NOTICE*; do [ -e "$f" ] && c
 %files -f %{pyproject_files}
 
 %changelog
-* Fri Dec 11 2026 candy-bot <candy@localhost> - 1.5.4-1
+* Sat Dec 12 2026 candy-bot <candy@localhost> - 1.5.4-1
 - Автосборка из апстрим-релиза (terminal-eye-candy pipeline)
