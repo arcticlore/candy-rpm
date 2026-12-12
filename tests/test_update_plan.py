@@ -154,12 +154,23 @@ class TestMaxWave(unittest.TestCase):
         self.assertEqual(res["overflow"], ["zeta"])
 
     def test_resolve_max_wave_bounds(self):
-        self.assertEqual(up.resolve_max_wave(""), 7)
+        # Границы берём из констант, а не литералами: раньше поднять волну
+        # было нельзя, не сломав тест, и число молча разъезжалось с кодом.
+        self.assertEqual(up.resolve_max_wave(""), up.MAX_WAVE_DEFAULT)
         self.assertEqual(up.resolve_max_wave("3"), 3)
-        self.assertEqual(up.resolve_max_wave("7"), 7)
-        for bad in ("0", "8", "x", "-1"):
+        self.assertEqual(up.resolve_max_wave(str(up.MAX_WAVE_HARD)),
+                         up.MAX_WAVE_HARD)
+        for bad in ("0", str(up.MAX_WAVE_HARD + 1), "x", "-1"):
             with self.assertRaises(up.PlanError):
                 up.resolve_max_wave(bad)
+
+    def test_wave_large_enough_to_drain_backlog(self):
+        """Волна должна за разумный срок рассасывать overflow.
+
+        При волне 7 очередь из полусотни целей (включая пакеты, которые ни
+        разу не собирались) тянулась бы неделями по 7 штук в сутки.
+        """
+        self.assertGreaterEqual(up.MAX_WAVE_HARD, 20)
 
 
 class TestFailClosedRepodata(unittest.TestCase):
@@ -622,6 +633,29 @@ class TestWorkflowContainment(unittest.TestCase):
                          "CANDY_MAX_WAVE в update.yml разошёлся с MAX_WAVE_HARD")
         self.assertTrue(1 <= val <= up.MAX_WAVE_HARD)
 
+    def test_job_timeout_covers_merge_gate_and_submit(self):
+        """timeout-minutes обязан покрывать merge-gate + submit-петлю.
+
+        Шаг «Observe until actual merge» ждёт до CANDY_MERGE_TIMEOUT, и только
+        ПОСЛЕ него идёт submit, ограниченный MAX_WAIT из coprase-status.py.
+        Если сумма не влезает в timeout-minutes, большая волна обрывается
+        посреди submit и часть целей остаётся несинхронизированной.
+        """
+        tmo = re.search(r"timeout-minutes:\s*(\d+)", self.TEXT)
+        self.assertIsNotNone(tmo, "timeout-minutes обязан быть задан явно")
+        budget = int(tmo.group(1)) * 60
+
+        mt = re.search(r'CANDY_MERGE_TIMEOUT:\s*"(\d+)"', self.TEXT)
+        self.assertIsNotNone(mt, "CANDY_MERGE_TIMEOUT обязан быть задан явно")
+
+        src = (pathlib.Path(__file__).resolve().parents[1]
+               / "bin" / "coprase-status.py").read_text(encoding="utf-8")
+        mw = re.search(r"^MAX_WAIT\s*=\s*(\d+)", src, re.M)
+        self.assertIsNotNone(mw, "MAX_WAIT обязан быть задан явно")
+
+        self.assertGreaterEqual(budget, int(mt.group(1)) + int(mw.group(1)),
+                                "timeout-minutes меньше merge-gate + submit")
+
     def test_no_force_no_full_rebuild(self):
         self.assertNotIn("full_rebuild", self.TEXT)
         self.assertNotIn("--force", self.TEXT)
@@ -794,17 +828,51 @@ class TestBoostedOrder(unittest.TestCase):
         self.assertEqual(got[2:], ["starship", "lazygit", "zellij"])
 
     def test_boost_self_clears_after_first_successful_build(self):
-        """Запись в state.json = успешная публикация 8/8 -> буст снят."""
+        """Запись в state.json = успешная публикация 8/8 -> буст снят.
+
+        fd опубликован и уходит в хвост: он теперь позади даже тех пакетов,
+        что идут раньше него в файле, но ещё ни разу не публиковались.
+        """
         state = {"fd": {"ver": "10.5.2", "ts": 1}}
         got = up.boosted_order(self.PKGS, self.ORDER, state=state)
         self.assertEqual(got[0], "nyancat", "nyancat ещё не собран — остаётся впереди")
-        self.assertEqual(got[1:], ["starship", "lazygit", "fd", "zellij"],
-                         "fd вернулся на своё место в файле")
+        self.assertEqual(got[-1], "fd", "опубликованный fd — позади неопубликованных")
+        self.assertEqual(got[1:-1], ["starship", "lazygit", "zellij"])
 
     def test_all_built_restores_file_order_exactly(self):
-        state = {"fd": {"ver": "1"}, "nyancat": {"ver": "1"}}
+        """Когда опубликованы ВСЕ, порядок файла восстанавливается точно."""
+        state = {n: {"ver": "1"} for n in self.ORDER}
         self.assertEqual(up.boosted_order(self.PKGS, self.ORDER, state=state),
                          self.ORDER)
+
+    def test_unflagged_never_built_outranks_published(self):
+        """Пакет без флагов, которого ещё нет у пользователя, важнее бампа.
+
+        Регрессия: 20 пакетов без "boost" месяцами стояли в очереди позади
+        косметических обновлений уже опубликованных программ.
+        """
+        pkgs = [{"name": "published"}, {"name": "newcomer"}]
+        order = ["published", "newcomer"]
+        state = {"published": {"ver": "1.0.0"}}
+        self.assertEqual(up.boosted_order(pkgs, order, state=state),
+                         ["newcomer", "published"])
+
+    def test_flagged_boost_still_outranks_unflagged_newcomer(self):
+        """Явный boost — по-прежнему более сильный сигнал, чем просто новизна."""
+        pkgs = [{"name": "plain"}, {"name": "flagged", "boost": True}]
+        order = ["plain", "flagged"]
+        got = up.boosted_order(pkgs, order, state={})
+        self.assertEqual(got, ["flagged", "plain"])
+
+    def test_never_built_reach_the_wave_without_any_flag(self):
+        """Интеграция: при тесной волне слоты достаются новичкам без флагов."""
+        pkgs = [{"name": n, "enabled": True} for n in ("old1", "old2", "fresh")]
+        upstream = {"old1": "2.0", "old2": "2.0", "fresh": "1.0"}
+        state = {"old1": {"ver": "1.0"}, "old2": {"ver": "1.0"}}
+        res = up.build_plan(
+            max_wave=1, pkgs=pkgs, state=state, upstream=upstream,
+            published={}, active=set(), chroots=up.EXPECTED_CHROOTS)
+        self.assertEqual(res["plan"], ["fresh"])
 
     def test_no_boost_field_is_identity(self):
         plain = [{"name": n} for n in self.ORDER]
