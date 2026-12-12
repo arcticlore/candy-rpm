@@ -75,8 +75,13 @@ EXPECTED_CHROOTS: tuple[str, ...] = (
     "fedora-rawhide-x86_64",
 )
 
-MAX_WAVE_DEFAULT = 7
-MAX_WAVE_HARD = 7
+MAX_WAVE_DEFAULT = 20
+# Верхняя граница волны. Поднята 7 -> 20: при 7 очередь overflow (57 целей,
+# из них 26 ни разу не собранных) рассасывалась бы неделями по 7 штук в сутки.
+# Мгновенную нагрузку на COPR это НЕ повышает: submit-петля в coprase-status.py
+# по-прежнему держит MAX_BUILDS=2 одновременных сборки и просто дольше питает
+# эти два слота (MAX_WAIT=7200s). Поэтому timeout-minutes джобы поднят до 300.
+MAX_WAVE_HARD = 20
 
 REPO_NS = "{http://linux.duke.edu/metadata/repo}"
 COMMON_NS = "{http://linux.duke.edu/metadata/common}"
@@ -511,18 +516,32 @@ def boosted_order(pkgs: list[dict], order: list[str],
     не смотрит в state вообще. Нужен там, где устаревшая версия означает
     неработающую программу, а не отложенную косметику. Пакет с обоими
     флагами считается только один раз, в группе always.
+
+    Третья группа — ВСЕ остальные ни разу не опубликованные пакеты, даже без
+    флага "boost". Причина: флаг ставят руками, и 20 пакетов, добавленных в
+    pkgs.json без него, месяцами проигрывали очередь косметическим бампам
+    патч-версий у давно опубликованных программ. Пакет, которого у
+    пользователя нет вообще, важнее, чем +0.0.1 к уже стоящему. Группа
+    самоснимается ровно так же — по появлению имени в state.
     """
     st = state or {}
     always = [p.get("name") for p in pkgs if p.get("always") and p.get("name")]
+    aset = set(always)
     boost = [p.get("name") for p in pkgs
              if p.get("boost") and p.get("name") and p.get("name") not in st
-             and not p.get("always")]
-    if not always and not boost:
+             and p.get("name") not in aset]
+    bset = set(boost)
+    unbuilt = [p.get("name") for p in pkgs
+               if p.get("name") and p.get("name") not in st
+               and p.get("name") not in aset and p.get("name") not in bset]
+    uset = set(unbuilt)
+    if not always and not boost and not unbuilt:
         return order
-    aset, bset = set(always), set(boost)
     return ([n for n in order if n in aset]
             + [n for n in order if n in bset]
-            + [n for n in order if n not in aset and n not in bset])
+            + [n for n in order if n in uset]
+            + [n for n in order if n not in aset and n not in bset
+               and n not in uset])
 
 
 def effective_with_allowlist(pkgs: list[dict], allowlist_raw: str,
