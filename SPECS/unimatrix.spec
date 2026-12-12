@@ -42,5 +42,5 @@ for f in LICENSE* LICEN[CS]E.MD COPYING* COPYRIGHT* NOTICE*; do [ -e "$f" ] && c
 %{_bindir}/unimatrix
 
 %changelog
-* Fri Dec 11 2026 candy-bot <candy@localhost> - 20260922.dff519f-1
+* Sat Dec 12 2026 candy-bot <candy@localhost> - 20260922.dff519f-1
 - Автосборка из апстрим-релиза (terminal-eye-candy pipeline)

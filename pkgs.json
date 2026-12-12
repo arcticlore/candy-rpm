@@ -483,10 +483,11 @@
    "bins": [
     "crabfetch"
    ],
-   "install_cmd": "install -Dpm0755 target/release/crab-fetch %{buildroot}%{_bindir}/crabfetch",
+   "install_cmd": "%cargo_install\nmv %{buildroot}%{_bindir}/crab-fetch %{buildroot}%{_bindir}/crabfetch",
    "verify": true,
    "prio": 2,
-   "use": "crabfetch"
+   "use": "crabfetch",
+   "note": "Cargo.toml объявляет пакет crab-fetch, а команда называется crabfetch — %cargo_install ставит её под именем из Cargo.toml, поэтому переименовываем (COPR 11433187 падал на File not found)."
   },
   {
    "name": "animfetch",

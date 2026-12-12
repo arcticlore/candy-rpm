@@ -41,5 +41,5 @@ for f in LICENSE* LICEN[CS]E.MD COPYING* COPYRIGHT* NOTICE*; do [ -e "$f" ] && c
 %{_bindir}/weave.sh
 
 %changelog
-* Fri Dec 11 2026 candy-bot <candy@localhost> - 0.1.0-1
+* Sat Dec 12 2026 candy-bot <candy@localhost> - 0.1.0-1
 - Автосборка из апстрим-релиза (terminal-eye-candy pipeline)

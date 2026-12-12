@@ -17,6 +17,8 @@ BuildRequires:  gcc
 BuildRequires:  gcc-c++
 BuildRequires:  cargo-rpm-macros
 
+# NOTE: Cargo.toml объявляет пакет crab-fetch, а команда называется crabfetch — %%cargo_install ставит её под именем из Cargo.toml, поэтому переименовываем (COPR 11433187 падал на File not found).
+
 %description
 Extremely fast and featureful command-line fetcher
 
@@ -36,7 +38,8 @@ Don't throw tomatoes - file issues instead.
 %cargo_build
 
 %install
-install -Dpm0755 target/release/crab-fetch %{buildroot}%{_bindir}/crabfetch
+%cargo_install
+mv %{buildroot}%{_bindir}/crab-fetch %{buildroot}%{_bindir}/crabfetch
 rm -rf %{buildroot}%{_datadir}/cargo
 
 mkdir -p %{buildroot}%{_licensedir}/%{name}
@@ -47,5 +50,5 @@ for f in LICENSE* LICEN[CS]E.MD COPYING* COPYRIGHT* NOTICE*; do [ -e "$f" ] && c
 %{_bindir}/crabfetch
 
 %changelog
-* Fri Dec 11 2026 candy-bot <candy@localhost> - 0.5.4-1
+* Sat Dec 12 2026 candy-bot <candy@localhost> - 0.5.4-1
 - Автосборка из апстрим-релиза (terminal-eye-candy pipeline)
