@@ -1,5 +1,5 @@
 Name:           sshs
-Version:        0
+Version:        4.8.0
 Release:        1%{?dist}
 Summary:        Терминальный выбор хоста из ~/.ssh/config
 
@@ -47,5 +47,5 @@ for f in LICENSE* LICEN[CS]E.MD COPYING* COPYRIGHT* NOTICE*; do [ -e "$f" ] && c
 %{_bindir}/sshs
 
 %changelog
-* Sat Dec 12 2026 candy-bot <candy@localhost> - 0-1
+* Sun Dec 13 2026 candy-bot <candy@localhost> - 4.8.0-1
 - Автосборка из апстрим-релиза (terminal-eye-candy pipeline)

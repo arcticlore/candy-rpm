@@ -1,5 +1,5 @@
 Name:           dive
-Version:        0
+Version:        0.13.1
 Release:        1%{?dist}
 Summary:        Разбор слоёв docker/podman-образа в терминале
 
@@ -47,5 +47,5 @@ for f in LICENSE* LICEN[CS]E.MD COPYING* COPYRIGHT* NOTICE*; do [ -e "$f" ] && c
 %{_bindir}/dive
 
 %changelog
-* Sat Dec 12 2026 candy-bot <candy@localhost> - 0-1
+* Sun Dec 13 2026 candy-bot <candy@localhost> - 0.13.1-1
 - Автосборка из апстрим-релиза (terminal-eye-candy pipeline)
