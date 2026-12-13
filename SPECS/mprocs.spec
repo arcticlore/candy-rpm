@@ -1,5 +1,5 @@
 Name:           mprocs
-Version:        0
+Version:        0.11.0
 Release:        1%{?dist}
 Summary:        Запуск нескольких команд параллельно в одном TUI
 
@@ -49,5 +49,5 @@ for f in LICENSE* LICEN[CS]E.MD COPYING* COPYRIGHT* NOTICE*; do [ -e "$f" ] && c
 %{_bindir}/mprocs
 
 %changelog
-* Sat Dec 12 2026 candy-bot <candy@localhost> - 0-1
+* Sun Dec 13 2026 candy-bot <candy@localhost> - 0.11.0-1
 - Автосборка из апстрим-релиза (terminal-eye-candy pipeline)
