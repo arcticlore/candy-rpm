@@ -1,5 +1,5 @@
 Name:           csvlens
-Version:        0
+Version:        0.15.1
 Release:        1%{?dist}
 Summary:        Просмотр CSV/TSV в терминале как в less
 
@@ -47,5 +47,5 @@ for f in LICENSE* LICEN[CS]E.MD COPYING* COPYRIGHT* NOTICE*; do [ -e "$f" ] && c
 %{_bindir}/csvlens
 
 %changelog
-* Sat Dec 12 2026 candy-bot <candy@localhost> - 0-1
+* Tue Dec 15 2026 candy-bot <candy@localhost> - 0.15.1-1
 - Автосборка из апстрим-релиза (terminal-eye-candy pipeline)

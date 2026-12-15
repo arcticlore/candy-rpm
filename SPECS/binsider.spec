@@ -1,5 +1,5 @@
 Name:           binsider
-Version:        0
+Version:        0.3.2
 Release:        1%{?dist}
 Summary:        Разбор ELF-бинарников в терминале
 
@@ -47,5 +47,5 @@ for f in LICENSE* LICEN[CS]E.MD COPYING* COPYRIGHT* NOTICE*; do [ -e "$f" ] && c
 %{_bindir}/binsider
 
 %changelog
-* Sat Dec 12 2026 candy-bot <candy@localhost> - 0-1
+* Tue Dec 15 2026 candy-bot <candy@localhost> - 0.3.2-1
 - Автосборка из апстрим-релиза (terminal-eye-candy pipeline)
