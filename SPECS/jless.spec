@@ -16,6 +16,9 @@ BuildRequires:  rust
 BuildRequires:  gcc
 BuildRequires:  gcc-c++
 BuildRequires:  cargo-rpm-macros
+BuildRequires:  libxcb-devel
+
+# NOTE: Буфер обмена тянет xcb: без libxcb-devel линковка падает на -lxcb, -lxcb-render, -lxcb-shape, -lxcb-xfixes (COPR 11489779). В openSUSE собиралось — там заголовки приходят по цепочке зависимостей.
 
 %description
 Просмотрщик JSON с сворачиванием и поиском
@@ -47,5 +50,5 @@ for f in LICENSE* LICEN[CS]E.MD COPYING* COPYRIGHT* NOTICE*; do [ -e "$f" ] && c
 %{_bindir}/jless
 
 %changelog
-* Sat Dec 12 2026 candy-bot <candy@localhost> - 0-1
+* Tue Dec 15 2026 candy-bot <candy@localhost> - 0-1
 - Автосборка из апстрим-релиза (terminal-eye-candy pipeline)
