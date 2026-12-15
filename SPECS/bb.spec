@@ -13,6 +13,7 @@ Source0:        %{name}-%{version}.tar.gz
 BuildRequires:  gcc
 BuildRequires:  make
 BuildRequires:  aalib-devel
+BuildRequires:  libmikmod-devel
 BuildRequires:  gcc
 BuildRequires:  gettext-devel
 BuildRequires:  autoconf
@@ -20,7 +21,7 @@ BuildRequires:  automake
 BuildRequires:  gettext
 BuildRequires:  libtool
 
-# NOTE: sourceforge и archive.org мертвы; источник — orig-тарбол Debian
+# NOTE: sourceforge и archive.org мертвы; источник — orig-тарбол Debian. libmikmod-devel нужен не для линковки, а для autoreconf: он приносит /usr/share/aclocal/libmikmod.m4 с макросом AM_PATH_LIBMIKMOD, без которого configure.in:37 падает «undefined or overquoted macro» (COPR 11489837).
 
 %description
 Демо ASCII-арта высокого разрешения (витрина aalib)
@@ -57,5 +58,5 @@ for f in LICENSE* LICEN[CS]E.MD COPYING* COPYRIGHT* NOTICE*; do [ -e "$f" ] && c
 %{_mandir}/*
 
 %changelog
-* Sat Dec 12 2026 candy-bot <candy@localhost> - 0-1
+* Tue Dec 15 2026 candy-bot <candy@localhost> - 0-1
 - Автосборка из апстрим-релиза (terminal-eye-candy pipeline)
