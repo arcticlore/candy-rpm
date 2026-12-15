@@ -1,5 +1,5 @@
 Name:           rainfrog
-Version:        0
+Version:        0.4.7
 Release:        1%{?dist}
 Summary:        TUI-клиент БД (postgres/mysql/sqlite)
 
@@ -47,5 +47,5 @@ for f in LICENSE* LICEN[CS]E.MD COPYING* COPYRIGHT* NOTICE*; do [ -e "$f" ] && c
 %{_bindir}/rainfrog
 
 %changelog
-* Sat Dec 12 2026 candy-bot <candy@localhost> - 0-1
+* Tue Dec 15 2026 candy-bot <candy@localhost> - 0.4.7-1
 - Автосборка из апстрим-релиза (terminal-eye-candy pipeline)

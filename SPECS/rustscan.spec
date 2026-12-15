@@ -1,5 +1,5 @@
 Name:           rustscan
-Version:        0
+Version:        2.4.1
 Release:        1%{?dist}
 Summary:        Быстрый сканер портов с передачей результата в nmap
 
@@ -47,5 +47,5 @@ for f in LICENSE* LICEN[CS]E.MD COPYING* COPYRIGHT* NOTICE*; do [ -e "$f" ] && c
 %{_bindir}/rustscan
 
 %changelog
-* Sat Dec 12 2026 candy-bot <candy@localhost> - 0-1
+* Tue Dec 15 2026 candy-bot <candy@localhost> - 2.4.1-1
 - Автосборка из апстрим-релиза (terminal-eye-candy pipeline)
