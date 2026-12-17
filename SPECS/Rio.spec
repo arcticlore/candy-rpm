@@ -1,5 +1,5 @@
 Name:           Rio
-Version:        0.5.28
+Version:        0.5.32
 Release:        1%{?dist}
 Summary:        Hardware-accelerated terminal emulator focused on typography
 # ВНИМАНИЕ: экспериментальная сборка, может падать на отдельных архитектурах
@@ -54,5 +54,5 @@ for f in LICENSE* LICEN[CS]E.MD COPYING* COPYRIGHT* NOTICE*; do [ -e "$f" ] && c
 %{_bindir}/rio
 
 %changelog
-* Sat Dec 12 2026 candy-bot <candy@localhost> - 0.5.28-1
+* Thu Dec 17 2026 candy-bot <candy@localhost> - 0.5.32-1
 - Автосборка из апстрим-релиза (terminal-eye-candy pipeline)
