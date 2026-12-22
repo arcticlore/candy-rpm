@@ -156,7 +156,20 @@ def test_workflow_is_privileged_but_never_checks_out_pr_head():
     text = open(os.path.join(ROOT, ".github/workflows/approve-bot-pr.yml")).read()
     assert "pull_request_target:" in text
     assert "workflow_run:" in text
-    assert 'workflows: ["validate (required PR/push CI)"]' in text
+    # Ссылку сверяем с фактическим именем validate.yml, а не с литералом:
+    # при переименовании воркфлоу замок обязан ловить рассинхрон, но не
+    # обязан падать просто из-за того, что имя стало другим.
+    validate_name = None
+    for line in open(os.path.join(ROOT, ".github/workflows/validate.yml")):
+        if line.startswith("name:"):
+            validate_name = line.split(":", 1)[1].strip()
+            break
+    assert validate_name, "в validate.yml нет name:"
+    assert f'workflows: ["{validate_name}"]' in text, (
+        f"approve-bot ссылается не на то имя; в validate.yml сейчас {validate_name!r}")
+    # Триггер обязан быть сужен до бот-веток, иначе воркфлоу просыпается
+    # на каждый прогон validate и засоряет ленту прогонами skipped.
+    assert 'branches: ["bot/state-sync-**"]' in text
     assert "ref: master" in text
     assert "persist-credentials: false" in text
     assert "actions: write" in text

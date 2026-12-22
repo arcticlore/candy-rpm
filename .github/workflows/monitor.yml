@@ -1,4 +1,4 @@
-name: monitor
+name: Наблюдение · состояние сборок в COPR (каждые 2 часа)
 on:
   schedule:
     - cron: "23 */2 * * *"   # каждые 2 часа — не грузим COPR лишними опросами
@@ -8,6 +8,96 @@ permissions:
   contents: read
 
 jobs:
+  # ------------------------------------------------------------------
+  # Сторож зависших бот-PR.
+  #
+  # 17.12 выпуск создал state-sync PR #85, включил auto-merge и ушёл
+  # ждать.  Auto-merge не сработал (проверки были зелёными с той же
+  # минуты, ветка не отставала), через 90 минут шаг «Observe until
+  # actual merge» упал, а PR остался открытым.  После этого КАЖДЫЙ
+  # ночной прогон выпуска утыкался в fail-closed guard
+  # «open bot PR blocks submit» и откатывал подготовленные спеки
+  # (в логах: REVERTED: SPECS/Throne.spec).  Итог — Throne 1.4.7 и
+  # остальная очередь не доехали до COPR пять суток подряд.
+  #
+  # observe-merge умеет только НАБЛЮДАТЬ за мержем, поэтому довести
+  # PR до конца некому.  Этот job добивает ровно такие PR и только их:
+  # автор github-actions[bot], ветка bot/state-sync-*, все проверки
+  # зелёные.  Всё остальное не трогает — fail-closed остаётся в силе.
+  unstick-bot-pr:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - name: Домержить зависшие бот-PR (строго ограниченно)
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+        run: |
+          python3 - <<'PY'
+          import json, os, time, urllib.request, urllib.error
+
+          TOKEN = os.environ["GITHUB_TOKEN"]
+          REPO  = os.environ["REPO"]
+          API   = f"https://api.github.com/repos/{REPO}"
+          H = {"Authorization": f"token {TOKEN}", "Accept": "application/vnd.github+json",
+               "User-Agent": "unstick-bot-pr", "Content-Type": "application/json"}
+          MIN_AGE_MIN = 20   # свежие PR не трогаем: auto-merge имеет право успеть сам
+
+          def api(url, method="GET", body=None):
+              rq = urllib.request.Request(
+                  url, headers=H, method=method,
+                  data=(json.dumps(body).encode() if body is not None else None))
+              try:
+                  return json.loads(urllib.request.urlopen(rq, timeout=60).read() or b"{}")
+              except urllib.error.HTTPError as e:
+                  return {"_err": e.code, "_msg": e.read().decode()[:200]}
+
+          prs = api(f"{API}/pulls?state=open&per_page=50")
+          if isinstance(prs, dict):
+              print("::error::не удалось получить список PR:", prs); raise SystemExit(1)
+
+          targets = [p for p in prs
+                     if p["user"]["login"] == "github-actions[bot]"
+                     and p["head"]["ref"].startswith("bot/state-sync-")]
+          print(f"открытых бот-PR: {len(targets)}")
+
+          for p in targets:
+              n = p["number"]
+              age = (time.time() - time.mktime(time.strptime(p["created_at"], "%Y-%m-%dT%H:%M:%SZ"))) / 60
+              print(f"\n--- PR #{n} ({p['head']['ref']}), возраст {age:.0f} мин ---")
+              if age < MIN_AGE_MIN:
+                  print("  слишком свежий, даём auto-merge шанс"); continue
+
+              checks = api(f"{API}/commits/{p['head']['sha']}/check-runs").get("check_runs", [])
+              bad     = [c for c in checks if c["conclusion"] not in (None, "success", "neutral", "skipped")]
+              pending = [c for c in checks if c["status"] != "completed"]
+              if bad:
+                  print("  ::warning::проверки красные, не трогаю:", [c["name"] for c in bad]); continue
+              if pending:
+                  print("  проверки ещё идут, жду следующего прогона"); continue
+              if not checks:
+                  print("  ::warning::проверок нет вовсе — подозрительно, не трогаю"); continue
+
+              state = api(f"{API}/pulls/{n}").get("mergeable_state")
+              print(f"  состояние: {state}")
+              if state == "behind":
+                  r = api(f"{API}/pulls/{n}/update-branch", "PUT", {})
+                  print("  ветка обновлена:", r.get("message", r)); continue
+              if state == "dirty":
+                  print("  ::warning::конфликт — нужен человек"); continue
+              if state not in ("clean", "unstable", "has_hooks"):
+                  print("  состояние не позволяет мерж, пропускаю"); continue
+
+              r = api(f"{API}/pulls/{n}/merge", "PUT", {"merge_method": "squash"})
+              if r.get("merged"):
+                  print(f"  ::notice::PR #{n} домержен сторожем ({r['sha'][:10]})")
+              else:
+                  print("  ::warning::мерж не прошёл:", r)
+          PY
+
   check:
     runs-on: ubuntu-latest
     timeout-minutes: 10

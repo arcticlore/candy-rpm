@@ -1,4 +1,4 @@
-name: approve bounded state-sync validation
+name: Служебное · автоодобрение проверок бот-PR
 
 # GitHub classifies github-actions[bot] as an outside first-time contributor on
 # every generated reconciliation PR.  The exact-head validation is still
@@ -11,7 +11,10 @@ on:
   # PRs created with GITHUB_TOKEN suppress pull_request_target recursion, but
   # their action-required validate run emits this trusted default-branch event.
   workflow_run:
-    workflows: ["validate (required PR/push CI)"]
+    workflows: ["Проверка · спеки, тесты и план (обязательная для PR)"]
+    # Триггер сужен до бот-веток: раньше воркфлоу просыпался на КАЖДЫЙ
+    # прогон validate и 61 раз из 62 завершался skipped, засоряя ленту.
+    branches: ["bot/state-sync-**"]
     types: [completed]
 
 permissions:

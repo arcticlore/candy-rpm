@@ -1,4 +1,4 @@
-name: validate (required PR/push CI)
+name: Проверка · спеки, тесты и план (обязательная для PR)
 on:
   pull_request:
     branches: [master]
