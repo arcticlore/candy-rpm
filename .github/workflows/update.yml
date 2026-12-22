@@ -1,4 +1,4 @@
-name: submit to copr
+name: Выпуск · обновления пакетов в COPR (ежедневно, 03:17 UTC)
 on:
   # Единственный ежедневный schedule (off-peak). Реальный production-submit
   # происходит ТОЛЬКО здесь, bounded changed-only (см. bin/update-plan.py).
