@@ -1,5 +1,5 @@
 Name:           hyperfine
-Version:        1.20.0
+Version:        2.0.0
 Release:        1%{?dist}
 Summary:        Бенчмарк команд со статистикой и экспортом
 
@@ -47,5 +47,5 @@ for f in LICENSE* LICEN[CS]E.MD COPYING* COPYRIGHT* NOTICE*; do [ -e "$f" ] && c
 %{_bindir}/hyperfine
 
 %changelog
-* Sat Dec 12 2026 candy-bot <candy@localhost> - 1.20.0-1
+* Thu Dec 17 2026 candy-bot <candy@localhost> - 2.0.0-1
 - Автосборка из апстрим-релиза (terminal-eye-candy pipeline)

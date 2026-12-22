@@ -1,5 +1,5 @@
 Name:           tetro-tui
-Version:        0
+Version:        3.6.2
 Release:        1%{?dist}
 Summary:        Терминальный тетрис с настройками
 
@@ -48,5 +48,5 @@ for f in LICENSE* LICEN[CS]E.MD COPYING* COPYRIGHT* NOTICE*; do [ -e "$f" ] && c
 %{_bindir}/tetro-tui
 
 %changelog
-* Sat Dec 12 2026 candy-bot <candy@localhost> - 0-1
+* Thu Dec 17 2026 candy-bot <candy@localhost> - 3.6.2-1
 - Автосборка из апстрим-релиза (terminal-eye-candy pipeline)

@@ -1,5 +1,5 @@
 Name:           hexyl
-Version:        0
+Version:        0.17.0
 Release:        1%{?dist}
 Summary:        Шестнадцатеричный просмотр файлов (command-line hex viewer)
 
@@ -49,5 +49,5 @@ for f in LICENSE* LICEN[CS]E.MD COPYING* COPYRIGHT* NOTICE*; do [ -e "$f" ] && c
 %{_bindir}/hexyl
 
 %changelog
-* Sat Dec 12 2026 candy-bot <candy@localhost> - 0-1
+* Thu Dec 17 2026 candy-bot <candy@localhost> - 0.17.0-1
 - Автосборка из апстрим-релиза (terminal-eye-candy pipeline)
