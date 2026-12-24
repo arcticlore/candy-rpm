@@ -1,5 +1,5 @@
 Name:           viu
-Version:        1.7.0
+Version:        1.8.0
 Release:        1%{?dist}
 Summary:        View images right from the terminal
 
@@ -47,5 +47,5 @@ for f in LICENSE* LICEN[CS]E.MD COPYING* COPYRIGHT* NOTICE*; do [ -e "$f" ] && c
 %{_bindir}/viu
 
 %changelog
-* Thu Dec 17 2026 candy-bot <candy@localhost> - 1.7.0-1
+* Thu Dec 24 2026 candy-bot <candy@localhost> - 1.8.0-1
 - Автосборка из апстрим-релиза (terminal-eye-candy pipeline)
