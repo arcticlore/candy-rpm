@@ -1,5 +1,5 @@
 Name:           oha
-Version:        1.16.0
+Version:        1.17.0
 Release:        1%{?dist}
 Summary:        HTTP бенчмарк с красивым TUI
 
@@ -47,5 +47,5 @@ for f in LICENSE* LICEN[CS]E.MD COPYING* COPYRIGHT* NOTICE*; do [ -e "$f" ] && c
 %{_bindir}/oha
 
 %changelog
-* Sat Dec 12 2026 candy-bot <candy@localhost> - 1.16.0-1
+* Thu Dec 24 2026 candy-bot <candy@localhost> - 1.17.0-1
 - Автосборка из апстрим-релиза (terminal-eye-candy pipeline)

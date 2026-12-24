@@ -1,5 +1,5 @@
 Name:           tabiew
-Version:        0.15.1
+Version:        0.16.0
 Release:        1%{?dist}
 Summary:        TUI-просмотр csv/parquet/json датасетов
 
@@ -51,5 +51,5 @@ for f in LICENSE* LICEN[CS]E.MD COPYING* COPYRIGHT* NOTICE*; do [ -e "$f" ] && c
 %{_bindir}/tw
 
 %changelog
-* Sat Dec 12 2026 candy-bot <candy@localhost> - 0.15.1-1
+* Thu Dec 24 2026 candy-bot <candy@localhost> - 0.16.0-1
 - Автосборка из апстрим-релиза (terminal-eye-candy pipeline)

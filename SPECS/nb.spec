@@ -1,5 +1,5 @@
 Name:           nb
-Version:        7.25.5
+Version:        7.25.6
 Release:        1%{?dist}
 Summary:        Заметки/закладки/блокноты — всё в CLI (один bash-файл)
 
@@ -42,5 +42,5 @@ for f in LICENSE* LICEN[CS]E.MD COPYING* COPYRIGHT* NOTICE*; do [ -e "$f" ] && c
 %{_bindir}/nb
 
 %changelog
-* Sat Dec 12 2026 candy-bot <candy@localhost> - 7.25.5-1
+* Thu Dec 24 2026 candy-bot <candy@localhost> - 7.25.6-1
 - Автосборка из апстрим-релиза (terminal-eye-candy pipeline)

@@ -1,5 +1,5 @@
 Name:           zk
-Version:        0.15.6
+Version:        0.15.7
 Release:        1%{?dist}
 Summary:        Zettelkasten-заметки в терминале
 
@@ -47,5 +47,5 @@ for f in LICENSE* LICEN[CS]E.MD COPYING* COPYRIGHT* NOTICE*; do [ -e "$f" ] && c
 %{_bindir}/zk
 
 %changelog
-* Sat Dec 12 2026 candy-bot <candy@localhost> - 0.15.6-1
+* Thu Dec 24 2026 candy-bot <candy@localhost> - 0.15.7-1
 - Автосборка из апстрим-релиза (terminal-eye-candy pipeline)

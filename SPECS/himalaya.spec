@@ -1,5 +1,5 @@
 Name:           himalaya
-Version:        2.2.1
+Version:        3.0.0
 Release:        1%{?dist}
 Summary:        Email-клиент целиком в CLI
 # ВНИМАНИЕ: экспериментальная сборка, может падать на отдельных архитектурах
@@ -50,5 +50,5 @@ for f in LICENSE* LICEN[CS]E.MD COPYING* COPYRIGHT* NOTICE*; do [ -e "$f" ] && c
 %{_bindir}/himalaya
 
 %changelog
-* Sat Dec 12 2026 candy-bot <candy@localhost> - 2.2.1-1
+* Thu Dec 24 2026 candy-bot <candy@localhost> - 3.0.0-1
 - Автосборка из апстрим-релиза (terminal-eye-candy pipeline)

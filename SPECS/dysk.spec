@@ -1,5 +1,5 @@
 Name:           dysk
-Version:        3.7.1
+Version:        3.8.2
 Release:        1%{?dist}
 Summary:        df для людей: диски человекочитаемо
 
@@ -47,5 +47,5 @@ for f in LICENSE* LICEN[CS]E.MD COPYING* COPYRIGHT* NOTICE*; do [ -e "$f" ] && c
 %{_bindir}/dysk
 
 %changelog
-* Sat Dec 12 2026 candy-bot <candy@localhost> - 3.7.1-1
+* Thu Dec 24 2026 candy-bot <candy@localhost> - 3.8.2-1
 - Автосборка из апстрим-релиза (terminal-eye-candy pipeline)
