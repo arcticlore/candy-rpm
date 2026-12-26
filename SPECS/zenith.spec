@@ -1,5 +1,5 @@
 Name:           zenith
-Version:        0.15.1
+Version:        0.15.2
 Release:        1%{?dist}
 Summary:        Системный дашборд: CPU/GPU/сеть/диски графиками
 # ВНИМАНИЕ: экспериментальная сборка, может падать на отдельных архитектурах
@@ -52,5 +52,5 @@ for f in LICENSE* LICEN[CS]E.MD COPYING* COPYRIGHT* NOTICE*; do [ -e "$f" ] && c
 %{_bindir}/zenith
 
 %changelog
-* Sat Dec 12 2026 candy-bot <candy@localhost> - 0.15.1-1
+* Sat Dec 26 2026 candy-bot <candy@localhost> - 0.15.2-1
 - Автосборка из апстрим-релиза (terminal-eye-candy pipeline)

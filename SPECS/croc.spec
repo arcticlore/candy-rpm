@@ -1,5 +1,5 @@
 Name:           croc
-Version:        11.6.6
+Version:        11.7.5
 Release:        1%{?dist}
 Summary:        Передача файлов между машинами по кодовой фразе
 
@@ -47,5 +47,5 @@ for f in LICENSE* LICEN[CS]E.MD COPYING* COPYRIGHT* NOTICE*; do [ -e "$f" ] && c
 %{_bindir}/croc
 
 %changelog
-* Sat Dec 12 2026 candy-bot <candy@localhost> - 11.6.6-1
+* Sat Dec 26 2026 candy-bot <candy@localhost> - 11.7.5-1
 - Автосборка из апстрим-релиза (terminal-eye-candy pipeline)

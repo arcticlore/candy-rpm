@@ -1,5 +1,5 @@
 Name:           serie
-Version:        0.11.1
+Version:        0.11.3
 Release:        1%{?dist}
 Summary:        Граф истории git в виде насыщенного TUI
 
@@ -47,5 +47,5 @@ for f in LICENSE* LICEN[CS]E.MD COPYING* COPYRIGHT* NOTICE*; do [ -e "$f" ] && c
 %{_bindir}/serie
 
 %changelog
-* Sat Dec 12 2026 candy-bot <candy@localhost> - 0.11.1-1
+* Sat Dec 26 2026 candy-bot <candy@localhost> - 0.11.3-1
 - Автосборка из апстрим-релиза (terminal-eye-candy pipeline)
