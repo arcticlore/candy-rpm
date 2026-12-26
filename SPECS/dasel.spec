@@ -1,5 +1,5 @@
 Name:           dasel
-Version:        3.11.2
+Version:        3.12.1
 Release:        1%{?dist}
 Summary:        Запросы и правка JSON/YAML/TOML/XML/CSV одним синтаксисом
 
@@ -47,5 +47,5 @@ for f in LICENSE* LICEN[CS]E.MD COPYING* COPYRIGHT* NOTICE*; do [ -e "$f" ] && c
 %{_bindir}/dasel
 
 %changelog
-* Sat Dec 12 2026 candy-bot <candy@localhost> - 3.11.2-1
+* Sat Dec 26 2026 candy-bot <candy@localhost> - 3.12.1-1
 - Автосборка из апстрим-релиза (terminal-eye-candy pipeline)

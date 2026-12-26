@@ -1,5 +1,5 @@
 Name:           rust-parallel
-Version:        1.24.0
+Version:        1.26.0
 Release:        1%{?dist}
 Summary:        Параллельный запуск команд, замена GNU parallel
 
@@ -47,5 +47,5 @@ for f in LICENSE* LICEN[CS]E.MD COPYING* COPYRIGHT* NOTICE*; do [ -e "$f" ] && c
 %{_bindir}/rust-parallel
 
 %changelog
-* Tue Dec 15 2026 candy-bot <candy@localhost> - 1.24.0-1
+* Sat Dec 26 2026 candy-bot <candy@localhost> - 1.26.0-1
 - Автосборка из апстрим-релиза (terminal-eye-candy pipeline)

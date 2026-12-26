@@ -1,5 +1,5 @@
 Name:           gdu
-Version:        5.39.0
+Version:        6.0.0
 Release:        1%{?dist}
 Summary:        Быстрый анализатор занятого места с TUI
 
@@ -47,5 +47,5 @@ for f in LICENSE* LICEN[CS]E.MD COPYING* COPYRIGHT* NOTICE*; do [ -e "$f" ] && c
 %{_bindir}/gdu
 
 %changelog
-* Sat Dec 12 2026 candy-bot <candy@localhost> - 5.39.0-1
+* Sat Dec 26 2026 candy-bot <candy@localhost> - 6.0.0-1
 - Автосборка из апстрим-релиза (terminal-eye-candy pipeline)

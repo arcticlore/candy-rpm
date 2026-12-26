@@ -1,5 +1,5 @@
 Name:           onefetch
-Version:        2.28.1
+Version:        3.5.0
 Release:        1%{?dist}
 Summary:        Показывает инфо о git-репозитории ( committing, languages, lines... )
 
@@ -47,5 +47,5 @@ for f in LICENSE* LICEN[CS]E.MD COPYING* COPYRIGHT* NOTICE*; do [ -e "$f" ] && c
 %{_bindir}/onefetch
 
 %changelog
-* Sat Dec 12 2026 candy-bot <candy@localhost> - 2.28.1-1
+* Sat Dec 26 2026 candy-bot <candy@localhost> - 3.5.0-1
 - Автосборка из апстрим-релиза (terminal-eye-candy pipeline)
