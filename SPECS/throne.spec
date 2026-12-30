@@ -1,5 +1,5 @@
-Name:           Throne
-Version:        1.4.7
+Name:           throne
+Version:        1.5.0
 Release:        1%{?dist}
 Summary:        Графический клиент прокси на Qt6 (sing-box и Xray)
 
@@ -13,6 +13,8 @@ Source1:        Throne-%{version}-linux-arm64.zip
 %global __requires_exclude_from ^/opt/Throne/.*$
 
 
+Provides:       Throne = %{version}-%{release}
+Obsoletes:      Throne < %{version}-%{release}
 BuildRequires:  unzip
 Requires:       dbus-libs
 Requires:       fontconfig
@@ -91,5 +93,5 @@ for f in LICENSE* LICEN[CS]E.MD COPYING* COPYRIGHT* NOTICE*; do [ -e "$f" ] && c
 %{_datadir}/icons/hicolor/256x256/apps/%{name}.png
 
 %changelog
-* Thu Dec 24 2026 candy-bot <candy@localhost> - 1.4.7-1
+* Wed Dec 30 2026 candy-bot <candy@localhost> - 1.5.0-1
 - Автосборка из апстрим-релиза (terminal-eye-candy pipeline)

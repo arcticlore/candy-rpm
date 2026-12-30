@@ -314,3 +314,43 @@ class TestPrebuiltBundle:
         assert 'install -Dm0755 "$TMPD/Throne/%{name}" %{buildroot}%{_bindir}/%{name}' in s
         assert "/opt/Throne" not in s
         assert "%{_licensedir}/%{name}" in s
+
+
+def test_renamed_package_keeps_upgrade_path():
+    """Переименование пакета обязано тянуть за собой Provides+Obsoletes.
+
+    Без них у тех, кто уже поставил старое имя, обновление не подхватится,
+    а два пакета подерутся за одни и те же файлы (.desktop, иконка, лицензия).
+    Замок общий: проверяет ЛЮБОЙ пакет, у которого объявлен obsoletes.
+    """
+    import json
+    pkgs = json.load(open(os.path.join(ROOT, "pkgs.json")))
+    items = pkgs if isinstance(pkgs, list) else pkgs["packages"]
+    for p in items:
+        obs = p.get("obsoletes") or []
+        if not obs:
+            continue
+        prov = p.get("provides") or []
+        for entry in obs:
+            old_name = entry.split()[0]
+            assert any(pr.split()[0] == old_name for pr in prov), (
+                f"{p['name']}: Obsoletes {old_name} без парного Provides — "
+                "обновление у существующих пользователей сломается")
+        assert p["name"] not in [o.split()[0] for o in obs], (
+            f"{p['name']}: пакет не может объявлять Obsoletes на самого себя")
+
+
+def test_throne_rename_is_complete():
+    """Переименование Throne -> throne доведено до конца."""
+    import json
+    pkgs = json.load(open(os.path.join(ROOT, "pkgs.json")))
+    items = pkgs if isinstance(pkgs, list) else pkgs["packages"]
+    names = [p["name"] for p in items]
+    assert "throne" in names and "Throne" not in names
+    assert not os.path.exists(os.path.join(ROOT, "SPECS/Throne.spec")), \
+        "старый SPECS/Throne.spec должен быть удалён"
+    spec = open(os.path.join(ROOT, "SPECS/throne.spec")).read()
+    assert spec.startswith("Name:           throne")
+    # Каталог апстрима и имя исполняемого файла остаются прежними: их задаёт
+    # архив релиза, а не имя пакета.
+    assert "/opt/Throne" in spec

@@ -3444,13 +3444,19 @@
       "note": "В Fedora пакет уже есть в основном репозитории (fedora44: diskonaut 0.11.0) — своя сборка не нужна. Запись оставлена для паритета имён с parity-репозиторием."
     },
     {
-      "name": "Throne",
+      "name": "throne",
       "eco": "prebuilt",
       "host": "github",
       "slug": "throneproj/Throne",
       "tagp": "",
       "summary": "Графический клиент прокси на Qt6 (sing-box и Xray)",
       "license": "GPL-3.0-or-later",
+      "provides": [
+        "Throne = %{version}-%{release}"
+      ],
+      "obsoletes": [
+        "Throne < %{version}-%{release}"
+      ],
       "bins": [
         "Throne",
         "thronectl"
