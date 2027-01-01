@@ -1,5 +1,5 @@
 Name:           watchexec
-Version:        2.9.1
+Version:        2.10.0
 Release:        1%{?dist}
 Summary:        Перезапуск команд при изменении файлов
 
@@ -53,5 +53,5 @@ for f in LICENSE* LICEN[CS]E.MD COPYING* COPYRIGHT* NOTICE*; do [ -e "$f" ] && c
 %{_bindir}/watchexec
 
 %changelog
-* Thu Dec 24 2026 candy-bot <candy@localhost> - 2.9.1-1
+* Thu Dec 31 2026 candy-bot <candy@localhost> - 2.10.0-1
 - Автосборка из апстрим-релиза (terminal-eye-candy pipeline)

@@ -1,5 +1,5 @@
 Name:           delta
-Version:        0.25.0
+Version:        0.26.3
 Release:        1%{?dist}
 Summary:        Подсветка синтаксиса для git diff/blame/grep, pager для df
 
@@ -49,5 +49,5 @@ for f in LICENSE* LICEN[CS]E.MD COPYING* COPYRIGHT* NOTICE*; do [ -e "$f" ] && c
 %{_bindir}/delta
 
 %changelog
-* Sat Dec 26 2026 candy-bot <candy@localhost> - 0.25.0-1
+* Thu Dec 31 2026 candy-bot <candy@localhost> - 0.26.3-1
 - Автосборка из апстрим-релиза (terminal-eye-candy pipeline)
