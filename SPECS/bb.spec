@@ -1,5 +1,5 @@
 Name:           bb
-Version:        0
+Version:        1.3rc1
 Release:        1%{?dist}
 Summary:        Демо ASCII-арта высокого разрешения (витрина aalib)
 
@@ -42,6 +42,7 @@ Don't throw tomatoes - file issues instead.
 
 %build
 export CFLAGS="${CFLAGS:-$RPM_OPT_FLAGS} -Wno-error=format-security"
+export CFLAGS="$CFLAGS -std=gnu17"
 autoreconf -vfi
 %configure
 %make_build
@@ -58,5 +59,5 @@ for f in LICENSE* LICEN[CS]E.MD COPYING* COPYRIGHT* NOTICE*; do [ -e "$f" ] && c
 %{_mandir}/*
 
 %changelog
-* Tue Dec 15 2026 candy-bot <candy@localhost> - 0-1
+* Wed Dec 30 2026 candy-bot <candy@localhost> - 1.3rc1-1
 - Автосборка из апстрим-релиза (terminal-eye-candy pipeline)
