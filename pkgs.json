@@ -2268,7 +2268,9 @@
       ],
       "exp": true,
       "use": "rmpc — нужен запущенный mpd",
-      "prio": 7
+      "prio": 7,
+      "cdir": "rmpc",
+      "note": "rmpc 0.12.0 стал cargo workspace (virtual manifest в корне): %cargo_install обязан работать в каталоге члена workspace."
     },
     {
       "name": "tetris",

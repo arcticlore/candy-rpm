@@ -449,3 +449,42 @@ def test_build_env_appends_to_cflags_not_overwrites():
                     f"{p['name']}: {e} затирает базовые флаги сборки — "
                     f'используйте {var}="${var} ..."'
                 )
+
+
+def test_license_glob_covers_british_spelling():
+    """Шаблон копирования лицензий обязан ловить оба написания.
+
+    tailspin кладёт в корень файл LICENCE (через C). Прежний набор
+    'LICENSE* LICEN[CS]E.MD' его не покрывал: LICENSE* не совпадает
+    с LICENCE, а LICEN[CS]E.MD требует расширения .MD.  Файл не
+    копировался, и сборка падала на '%license: File not found'.
+    """
+    import fnmatch
+    from pathlib import Path
+    import gen_specs
+    pf = gen_specs.load_pkgs(Path(ROOT) / "pkgs.json")
+    meta = {p.name: p for p in pf.packages}
+    spec = gen_specs.render("tailspin", "7.0.0", meta)
+    line = [l for l in spec.splitlines() if l.lstrip().startswith("for f in ")][0]
+    globs = line.split("for f in ", 1)[1].split(";")[0].split()
+    for name in ("LICENSE", "LICENCE", "LICENSE.md", "LICENCE.MD",
+                 "LICENSE-MIT", "COPYING", "NOTICE"):
+        assert any(fnmatch.fnmatch(name, g) for g in globs), \
+            f"{name} не покрыт шаблонами {globs}"
+
+
+def test_cargo_workspace_members_have_cdir():
+    """Пакеты-workspace обязаны указывать cdir.
+
+    В корне workspace лежит virtual manifest, и %cargo_install падает
+    с 'found a virtual manifest instead of a package manifest'.
+    """
+    import json
+    from pathlib import Path
+    pkgs = json.loads((Path(ROOT) / "pkgs.json").read_text())
+    items = pkgs["packages"] if isinstance(pkgs, dict) else pkgs
+    known_workspaces = {"rmpc", "sd", "gping", "Rio", "pipes.rs",
+                        "kondo", "systeroid", "fend", "trippy"}
+    for p in items:
+        if p["name"] in known_workspaces:
+            assert p.get("cdir"), f"{p['name']}: workspace без cdir"
