@@ -30,6 +30,10 @@ MAX_BUILDS = 2
 POLL_INTERVAL = 60
 MAX_WAIT = 7200  # 2 hours total
 
+# Карантин: сколько раз подряд ОДНА И ТА ЖЕ версия должна упасть в COPR,
+# чтобы перестать отправлять её каждую ночь.  0 выключает карантин.
+QUARANTINE_FAILS = int(os.environ.get("CANDY_QUARANTINE_FAILS", "3") or 3)
+
 # copr-cli resilience: network flakes shouldn't kill the whole batch
 SUBMIT_TIMEOUT = 180
 SUBMIT_ATTEMPTS = 3
@@ -177,6 +181,77 @@ def compute_plan(full_rebuild: bool, force_resubmit: bool, allowlist_raw: str,
     return {"force": 1, "mode": "BOUNDED", "to_submit": sorted(effective)}
 
 
+def consecutive_failures(history_entry: list[tuple[str, str, int]],
+                         current_ver: str = "") -> int:
+    """Сколько раз подряд падала САМАЯ СВЕЖАЯ версия пакета в COPR.
+
+    Счёт начинается с новейшей сборки и обрывается на первом же
+    не-failed состоянии или на смене версии: успех, отмена и ещё не
+    доехавшая сборка — повод дать пакету новый шанс, а не держать его.
+
+    Если передан current_ver и он не совпадает с версией падений,
+    значит апстрим уехал дальше последней попытки — считаем 0.
+    """
+    if not history_entry:
+        return 0
+    newest_state, newest_ver, _ts = history_entry[0]
+    if newest_state != "failed":
+        return 0
+    base_newest = newest_ver.split("-", 1)[0] if "-" in newest_ver else newest_ver
+    if current_ver and base_newest != current_ver:
+        return 0
+    n = 0
+    for state, ver, _ in history_entry:
+        base = ver.split("-", 1)[0] if "-" in ver else ver
+        if state != "failed" or base != base_newest:
+            break
+        n += 1
+    return n
+
+
+def recipe_touched_after(name: str, ts: int) -> bool:
+    """Менялся ли рецепт пакета в git позже момента ts.
+
+    Рецепт — это SPECS/<name>.spec плюс генератор и pkgs.json: правка
+    шаблона лицензий в gen_specs.py чинит пакет, вообще не трогая его
+    спек.  Без этой проверки карантин держал бы уже починенные пакеты
+    до следующего релиза апстрима.
+
+    При любой неопределённости отвечаем True — не блокировать.
+    """
+    paths = [f"SPECS/{name}.spec", "bin/gen_specs.py", "pkgs.json"]
+    try:
+        out = subprocess.run(
+            ["git", "log", "-1", "--format=%ct", "--", *paths],
+            capture_output=True, text=True, timeout=20,
+        ).stdout.strip()
+        if not out:
+            return True
+        return int(out) > int(ts or 0)
+    except Exception:
+        return True
+
+
+def is_quarantined(history_entry: list[tuple[str, str, int]],
+                   current_ver: str = "", threshold: int | None = None,
+                   name: str = "") -> bool:
+    """Стабильно падающий пакет не шлём в COPR каждую ночь.
+
+    Карантин снимается тремя способами, все автоматические:
+      * апстрим выпустил новую версию;
+      * рецепт пакета или генератор изменились после последней неудачи;
+      * явный allowlist (force) — аварийный люк для ручного повтора.
+    """
+    t = QUARANTINE_FAILS if threshold is None else threshold
+    if t <= 0:
+        return False
+    if consecutive_failures(history_entry, current_ver) < t:
+        return False
+    if name and recipe_touched_after(name, history_entry[0][2]):
+        return False
+    return True
+
+
 def submit_candidates(effective: set[str],
                       history: dict[str, list[tuple[str, str, int]]],
                       versions: dict[str, str], force: bool) -> list[str]:
@@ -188,7 +263,13 @@ def submit_candidates(effective: set[str],
     candidates: list[str] = []
     for name in order_enabled(effective, history):
         ver = versions.get(name, "")
-        if force or needs_submission(name, ver, history.get(name, [])):
+        entry = history.get(name, [])
+        if not force and is_quarantined(entry, ver, name=name):
+            print(f"  [QUARANTINE] {name} {ver}: "
+                  f"{consecutive_failures(entry, ver)} падений подряд — пропуск. "
+                  f"Снимется новой версией апстрима или ручным allowlist.")
+            continue
+        if force or needs_submission(name, ver, entry):
             candidates.append(name)
     return candidates
 
@@ -614,6 +695,45 @@ def cmd_submit():
             f"remaining={to_submit} missing={missing}")
 
 
+
+def cmd_health() -> None:
+    """Отчёт о пакетах, падающих подряд. Для ночного алерта.
+
+    Ничего не меняет и никогда не падает: её задача — чтобы
+    пятикратное падение пакета не осталось одной строкой в логе.
+    """
+    all_builds = fetch_all_builds(OWNER, PROJECT)
+    history = build_history(all_builds)
+    versions = load_versions()
+    enabled = current_effective_set()
+
+    rows = []
+    for name in sorted(enabled):
+        entry = history.get(name, [])
+        n = consecutive_failures(entry)
+        if n:
+            # показываем версию, которая РЕАЛЬНО падает, а не последнюю
+            # опубликованную из state.json — они часто разные
+            rows.append((n, name, entry[0][1]))
+    rows.sort(reverse=True)
+
+    quarantined = [r for r in rows if r[0] >= QUARANTINE_FAILS]
+    print(f"[HEALTH] пакетов с падениями подряд: {len(rows)}, "
+          f"в карантине (>= {QUARANTINE_FAILS}): {len(quarantined)}")
+    for n, name, ver in rows:
+        mark = "КАРАНТИН" if n >= QUARANTINE_FAILS else "следим"
+        print(f"  {mark:9} {name} {ver}: {n} подряд")
+
+    if quarantined:
+        lines = ["Пакеты в карантине — падают подряд на одной версии:"]
+        lines += [f"  {name} {ver}: {n} раз" for n, name, ver in quarantined]
+        lines.append("")
+        lines.append("Карантин снимется сам, когда апстрим выпустит новую версию.")
+        Path("logs").mkdir(exist_ok=True)
+        Path("logs/quarantine.txt").write_text("\n".join(lines), encoding="utf-8")
+        print("\n".join(lines))
+
+
 def cmd_selection():
     """Report the effective package selection (fail-closed, machine-readable).
 
@@ -676,7 +796,7 @@ def cmd_clean():
 if __name__ == "__main__":
     os.chdir(Path(__file__).resolve().parent.parent)
     if len(sys.argv) < 2:
-        print("Usage: coprase-status.py {check|versions|submit|selection|plan|clean}")
+        print("Usage: coprase-status.py {check|versions|submit|health|selection|plan|clean}")
         sys.exit(1)
 
     cmd = sys.argv[1]
@@ -690,6 +810,8 @@ if __name__ == "__main__":
         except SubmitGateError as exc:
             print(f"[SUBMIT-GATE-FAIL] {exc}", file=sys.stderr)
             sys.exit(2)
+    elif cmd == "health":
+        cmd_health()
     elif cmd == "selection":
         cmd_selection()
     elif cmd == "plan":
