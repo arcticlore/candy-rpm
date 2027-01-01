@@ -14,7 +14,7 @@ import datetime
 import json
 import re
 import sys
-from dataclasses import dataclass, field
+from dataclasses import replace, dataclass, field
 from pathlib import Path
 from typing import Any
 
@@ -447,10 +447,38 @@ def body_python_script(m: Package, br: list[str], req: list[str]) -> str:
     return "\n".join(out) + "\n"
 
 
+# Флаги сборки Rust по умолчанию.
+#
+# cargo-rpm-macros подставляет %{build_rustflags}, а это у Fedora
+# "-Copt-level=3 -Cdebuginfo=2 -Ccodegen-units=1 ...".  Для наших пакетов
+# обе дефолтные цифры неудачны:
+#
+#   -Cdebuginfo=2   мы ставим %global debug_package %{nil}, то есть
+#                   отладочные пакеты не собираются вовсе.  rustc честно
+#                   генерирует DWARF, rpmbuild его выбрасывает — чистая
+#                   потеря времени и места на 90 из 93 cargo-пакетов.
+#
+#   -Ccodegen-units=1  отключает параллелизм внутри крейта.  Сборщики COPR
+#                   дают 4 ядра (cargo build -j4), и на финальном крейте
+#                   три из них простаивают: zellij 161 мин, rainfrog 96 мин
+#                   на ОДНУ компиляцию.
+#
+# Размен: codegen-units=16 даёт бинарь на единицы процентов медленнее —
+# для TUI-утилит это несущественно, а время сборки сокращается кратно.
+# Переопределяется на уровне пакета полем rustflags в pkgs.json.
+CARGO_DEFAULT_RUSTFLAGS = "-Cdebuginfo=0 -Ccodegen-units=16"
+
+
 def body_cargo(m: Package, br: list[str], req: list[str]) -> str:
     """Generate body for cargo ecosystem."""
     br = ["cargo", "rust", "gcc", "gcc-c++", "cargo-rpm-macros"] + br
     out: list[str] = []
+    rustflags = m.rustflags
+    if CARGO_DEFAULT_RUSTFLAGS not in rustflags:
+        # Пакетные флаги идут последними: у rustc побеждает последнее
+        # вхождение -C, поэтому пакет всегда может перебить общий дефолт.
+        rustflags = (CARGO_DEFAULT_RUSTFLAGS + " " + rustflags).strip()
+    m = replace(m, rustflags=rustflags)
     if m.rustflags:
         # cargo-rpm-macros заставляет %{__cargo} ставить RUSTFLAGS='%{build_rustflags}',
         # поэтому build_env RUSTFLAGS бесполезен; добавляем флаги через переопределение

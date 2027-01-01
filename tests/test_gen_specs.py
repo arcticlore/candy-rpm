@@ -401,6 +401,33 @@ def test_throne_obsoletes_covers_installed_throne():
     )
 
 
+def test_cargo_packages_get_build_flags_by_default():
+    """Все cargo-пакеты обязаны получать общие флаги сборки.
+
+    Fedora по умолчанию даёт -Cdebuginfo=2 -Ccodegen-units=1.  Первое — чистая
+    потеря: debug_package у нас отключён, DWARF всё равно выбрасывается.
+    Второе отключает параллелизм внутри крейта на 4-ядерных сборщиках COPR.
+    """
+    import gen_specs
+    from pathlib import Path
+    pf = gen_specs.load_pkgs(Path(ROOT) / "pkgs.json")
+    meta = {p.name: p for p in pf.packages}
+    cargo = [p for p in pf.packages if p.eco == "cargo" and p.is_enabled()]
+    assert cargo, "в pkgs.json не осталось включённых cargo-пакетов"
+    for p in cargo[:12]:
+        spec = gen_specs.render(p.name, p.ver or "1.0.0", meta)
+        assert "-Ccodegen-units=16" in spec and "-Cdebuginfo=0" in spec, p.name
+
+
+def test_package_rustflags_win_over_defaults():
+    """Пакетные флаги идут последними: у rustc побеждает последнее -C."""
+    import pathlib
+    spec = pathlib.Path("SPECS/termusic.spec").read_text()
+    line = [l for l in spec.splitlines() if l.startswith("%global __cargo")][0]
+    assert line.index("-Ccodegen-units=16") < line.index("--cfg rustix_use_libc"), \
+        "собственные флаги пакета обязаны идти ПОСЛЕ общих, иначе их перебьёт дефолт"
+
+
 def test_build_env_appends_to_cflags_not_overwrites():
     """build_env в C-пакетах идёт ПОСЛЕ базового export CFLAGS.
 
