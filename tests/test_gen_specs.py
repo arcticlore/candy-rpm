@@ -392,3 +392,26 @@ def test_throne_obsoletes_covers_installed_throne():
         f"throne {new} не перекрывает опубликованный Throne {LAST_SHIPPED_THRONE}: "
         f"'Obsoletes: Throne < {new}' не сработает и апгрейд не произойдёт"
     )
+
+
+def test_build_env_appends_to_cflags_not_overwrites():
+    """build_env в C-пакетах идёт ПОСЛЕ базового export CFLAGS.
+
+    Значит он обязан ссылаться на $CFLAGS, иначе потеряются
+    -Wno-error=format-security и %{build_cflags} (hardening).
+    """
+    import json
+    from pathlib import Path
+    pkgs = json.loads((Path(ROOT) / "pkgs.json").read_text())
+    items = pkgs["packages"] if isinstance(pkgs, dict) else pkgs
+    c_ecos = {"c-make", "c-cmake", "c-autotools"}
+    for p in items:
+        if p.get("eco") not in c_ecos:
+            continue
+        for e in p.get("build_env", []):
+            if e.startswith("CFLAGS=") or e.startswith("CXXFLAGS="):
+                var = e.split("=", 1)[0]
+                assert f"${var}" in e or f"${{{var}}}" in e, (
+                    f"{p['name']}: {e} затирает базовые флаги сборки — "
+                    f'используйте {var}="${var} ..."'
+                )

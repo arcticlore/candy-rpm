@@ -1064,7 +1064,10 @@
       "prio": 9,
       "use": "bb — демо, выход Esc",
       "alt": "dnf install bb (в Fedora отсутствует) / Debian pool",
-      "note": "sourceforge и archive.org мертвы; источник — orig-тарбол Debian. libmikmod-devel нужен не для линковки, а для autoreconf: он приносит /usr/share/aclocal/libmikmod.m4 с макросом AM_PATH_LIBMIKMOD, без которого configure.in:37 падает «undefined or overquoted macro» (COPR 11489837)."
+      "note": "sourceforge и archive.org мертвы; источник — orig-тарбол Debian. libmikmod-devel нужен не для линковки, а для autoreconf: он приносит /usr/share/aclocal/libmikmod.m4 с макросом AM_PATH_LIBMIKMOD, без которого configure.in:37 падает «undefined or overquoted macro» (COPR 11489837).",
+      "build_env": [
+        "CFLAGS=\"$CFLAGS -std=gnu17\""
+      ]
     },
     {
       "name": "ponysay",
