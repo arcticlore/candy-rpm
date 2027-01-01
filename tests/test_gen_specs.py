@@ -316,6 +316,91 @@ class TestPrebuiltBundle:
         assert "%{_licensedir}/%{name}" in s
 
 
+def test_renamed_package_keeps_upgrade_path():
+    """Переименование пакета обязано тянуть за собой Provides+Obsoletes.
+
+    Без них у тех, кто уже поставил старое имя, обновление не подхватится,
+    а два пакета подерутся за одни и те же файлы (.desktop, иконка, лицензия).
+    Замок общий: проверяет ЛЮБОЙ пакет, у которого объявлен obsoletes.
+    """
+    import json
+    pkgs = json.load(open(os.path.join(ROOT, "pkgs.json")))
+    items = pkgs if isinstance(pkgs, list) else pkgs["packages"]
+    for p in items:
+        obs = p.get("obsoletes") or []
+        if not obs:
+            continue
+        prov = p.get("provides") or []
+        for entry in obs:
+            old_name = entry.split()[0]
+            assert any(pr.split()[0] == old_name for pr in prov), (
+                f"{p['name']}: Obsoletes {old_name} без парного Provides — "
+                "обновление у существующих пользователей сломается")
+        assert p["name"] not in [o.split()[0] for o in obs], (
+            f"{p['name']}: пакет не может объявлять Obsoletes на самого себя")
+
+
+def test_throne_rename_is_complete():
+    """Переименование Throne -> throne доведено до конца."""
+    import json
+    pkgs = json.load(open(os.path.join(ROOT, "pkgs.json")))
+    items = pkgs if isinstance(pkgs, list) else pkgs["packages"]
+    names = [p["name"] for p in items]
+    assert "throne" in names and "Throne" not in names
+    assert not os.path.exists(os.path.join(ROOT, "SPECS/Throne.spec")), \
+        "старый SPECS/Throne.spec должен быть удалён"
+    spec = open(os.path.join(ROOT, "SPECS/throne.spec")).read()
+    assert spec.startswith("Name:           throne")
+    # Каталог апстрима и имя исполняемого файла остаются прежними: их задаёт
+    # архив релиза, а не имя пакета.
+    assert "/opt/Throne" in spec
+
+
+# Последний Throne, реально опубликованный под старым именем:
+#   arcticlore/candy            сборка 11647514  1.5.1-1
+#   arcticlore/candy-opensuse   сборка 11647619  1.5.1-1
+LAST_SHIPPED_THRONE = "1.5.1-1"
+
+
+def _evr_key(evr):
+    """Сравнение EVR. Хватает для числовых version-release."""
+    import re
+    ver, _, rel = evr.partition("-")
+    def parts(s):
+        return [int(x) if x.isdigit() else x
+                for x in re.findall(r"\d+|[A-Za-z]+", s)]
+    return (parts(ver), parts(rel))
+
+
+def test_throne_obsoletes_covers_installed_throne():
+    """Obsoletes обязан перекрывать последний опубликованный Throne.
+
+    Проверяем самый опасный случай: апстрим выпускает ровно ту же
+    версию, что последней выходила под старым именем.  Тогда
+    'Obsoletes: Throne < %{version}-%{release}' при release=1 даёт
+    'Throne < 1.5.1-1' и НЕ покрывает установленный Throne-1.5.1-1:
+    апгрейда не будет, а ручная установка упрётся в конфликт файлов
+    по /opt/Throne и %{_bindir}/Throne.  Спасает поднятый release.
+
+    Версию берём не из SPECS/throne.spec — там намеренно заглушка
+    Version: 0, потому что throne ещё не в state.json и волна
+    подставит апстрим-версию сама.
+    """
+    import re
+    from pathlib import Path
+    import gen_specs
+    pf = gen_specs.load_pkgs(Path(ROOT) / "pkgs.json")
+    meta = {p.name: p for p in pf.packages}
+    ver = LAST_SHIPPED_THRONE.split("-")[0]
+    spec = gen_specs.render("throne", ver, meta)
+    rel = re.search(r"^Release:\s*(\S+)", spec, re.M).group(1).replace("%{?dist}", "")
+    new = f"{ver}-{rel}"
+    assert _evr_key(new) > _evr_key(LAST_SHIPPED_THRONE), (
+        f"throne {new} не перекрывает опубликованный Throne "
+        f"{LAST_SHIPPED_THRONE}: 'Obsoletes: Throne < {new}' не сработает"
+    )
+
+
 def test_cargo_packages_get_build_flags_by_default():
     """Все cargo-пакеты обязаны получать общие флаги сборки.
 
