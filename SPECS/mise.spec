@@ -21,7 +21,7 @@ BuildRequires:  cargo-rpm-macros
 BuildRequires:  cmake
 BuildRequires:  openssl-devel
 
-# NOTE: финальный крейт огромен: cgu=1+debuginfo=2 из %%{build_rustflags} не укладываются в COPR timeout (11033755, 8/8); RUSTFLAGS идёт последним — наши флаги перекрывают его, debuginfo всё равно вырезается из rpm
+# NOTE: %%cargo_install пересобирает 9 крейтов workspace заново (+27 мин к 54-м): cargo install -Z avoid-dev-deps иначе унифицирует фичи, чем cargo build. Берём готовый бинарь из target/release (макрос %%cargo_build симлинкует его на target/rpm).
 
 %description
 Менеджер рантаймов node/python/ruby — быстрый asdf-killer
@@ -42,11 +42,11 @@ Don't throw tomatoes - file issues instead.
 %cargo_build
 
 %install
-%cargo_install
+install -Dpm0755 target/release/mise %{buildroot}%{_bindir}/mise
 rm -rf %{buildroot}%{_datadir}/cargo
 
 mkdir -p %{buildroot}%{_licensedir}/%{name}
-for f in LICENSE* LICEN[CS]E.MD COPYING* COPYRIGHT* NOTICE*; do [ -e "$f" ] && cp -p "$f" %{buildroot}%{_licensedir}/%{name}/ || true; done
+for f in LICEN[CS]E* COPYING* COPYRIGHT* NOTICE*; do [ -e "$f" ] && cp -p "$f" %{buildroot}%{_licensedir}/%{name}/ || true; done
 %files
 %{_licensedir}/%{name}
 

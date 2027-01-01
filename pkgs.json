@@ -2178,7 +2178,8 @@
         "openssl-devel"
       ],
       "rustflags": "-Cdebuginfo=0 -Ccodegen-units=16",
-      "note": "финальный крейт огромен: cgu=1+debuginfo=2 из %{build_rustflags} не укладываются в COPR timeout (11033755, 8/8); RUSTFLAGS идёт последним — наши флаги перекрывают его, debuginfo всё равно вырезается из rpm"
+      "note": "%cargo_install пересобирает 9 крейтов workspace заново (+27 мин к 54-м): cargo install -Z avoid-dev-deps иначе унифицирует фичи, чем cargo build. Берём готовый бинарь из target/release (макрос %cargo_build симлинкует его на target/rpm).",
+      "install_cmd": "install -Dpm0755 target/release/mise %{buildroot}%{_bindir}/mise"
     },
     {
       "name": "bandwhich",
