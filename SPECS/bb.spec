@@ -1,5 +1,5 @@
 Name:           bb
-Version:        1.3rc1
+Version:        0
 Release:        1%{?dist}
 Summary:        Демо ASCII-арта высокого разрешения (витрина aalib)
 
@@ -52,7 +52,7 @@ autoreconf -vfi
 find %{buildroot} -name '*.la' -delete
 
 mkdir -p %{buildroot}%{_licensedir}/%{name}
-for f in LICENSE* LICEN[CS]E.MD COPYING* COPYRIGHT* NOTICE*; do [ -e "$f" ] && cp -p "$f" %{buildroot}%{_licensedir}/%{name}/ || true; done
+for f in LICEN[CS]E* COPYING* COPYRIGHT* NOTICE*; do [ -e "$f" ] && cp -p "$f" %{buildroot}%{_licensedir}/%{name}/ || true; done
 %files
 %license %{_licensedir}/%{name}/COPYING
 %{_bindir}/bb
