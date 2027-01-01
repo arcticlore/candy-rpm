@@ -12,7 +12,7 @@ Source1:        %{name}-vendor-%{version}.tar.gz
 %global _unpackaged_files_terminate_build 0
 
 
-%global __cargo /usr/bin/env CARGO_HOME=.cargo RUSTC_BOOTSTRAP=1 RUSTFLAGS='%{build_rustflags} --cfg rustix_use_libc' /usr/bin/cargo
+%global __cargo /usr/bin/env CARGO_HOME=.cargo RUSTC_BOOTSTRAP=1 RUSTFLAGS='%{build_rustflags} -Cdebuginfo=0 -Ccodegen-units=16 --cfg rustix_use_libc' /usr/bin/cargo
 
 BuildRequires:  cargo
 BuildRequires:  rust
