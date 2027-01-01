@@ -1039,7 +1039,7 @@ def render(name: str, ver: str, meta: dict[str, Package]) -> str:
     # License installation
     lic_inst = (
         "\nmkdir -p %{buildroot}%{_licensedir}/%{name}\n"
-        "for f in LICENSE* LICEN[CS]E.MD COPYING* COPYRIGHT* NOTICE*; do "
+        "for f in LICEN[CS]E* COPYING* COPYRIGHT* NOTICE*; do "
         '[ -e "$f" ] && cp -p "$f" %{buildroot}%{_licensedir}/%{name}/ || true; done'
     )
 

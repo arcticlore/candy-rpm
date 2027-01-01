@@ -1,5 +1,5 @@
 Name:           rmpc
-Version:        0.11.0
+Version:        0
 Release:        1%{?dist}
 Summary:        Красивый TUI клиент MPD
 # ВНИМАНИЕ: экспериментальная сборка, может падать на отдельных архитектурах
@@ -20,6 +20,8 @@ BuildRequires:  gcc
 BuildRequires:  gcc-c++
 BuildRequires:  cargo-rpm-macros
 
+# NOTE: rmpc 0.12.0 стал cargo workspace (virtual manifest в корне): %%cargo_install обязан работать в каталоге члена workspace.
+
 %description
 Красивый TUI клиент MPD
 
@@ -36,19 +38,21 @@ Don't throw tomatoes - file issues instead.
 %cargo_prep -v vendor
 
 %build
+cd rmpc
 %cargo_build
 
 %install
+cd rmpc
 %cargo_install
 rm -rf %{buildroot}%{_datadir}/cargo
 
 mkdir -p %{buildroot}%{_licensedir}/%{name}
-for f in LICENSE* LICEN[CS]E.MD COPYING* COPYRIGHT* NOTICE*; do [ -e "$f" ] && cp -p "$f" %{buildroot}%{_licensedir}/%{name}/ || true; done
+for f in LICEN[CS]E* COPYING* COPYRIGHT* NOTICE*; do [ -e "$f" ] && cp -p "$f" %{buildroot}%{_licensedir}/%{name}/ || true; done
 %files
 %{_licensedir}/%{name}
 
 %{_bindir}/rmpc
 
 %changelog
-* Sat Dec 12 2026 candy-bot <candy@localhost> - 0.11.0-1
+* Fri Jan 01 2027 candy-bot <candy@localhost> - 0-1
 - Автосборка из апстрим-релиза (terminal-eye-candy pipeline)
