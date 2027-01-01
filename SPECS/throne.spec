@@ -1,5 +1,5 @@
 Name:           throne
-Version:        1.5.1
+Version:        0
 Release:        2%{?dist}
 Summary:        Графический клиент прокси на Qt6 (sing-box и Xray)
 
@@ -95,5 +95,5 @@ for f in LICENSE* LICEN[CS]E.MD COPYING* COPYRIGHT* NOTICE*; do [ -e "$f" ] && c
 %{_datadir}/icons/hicolor/256x256/apps/%{name}.png
 
 %changelog
-* Fri Jan 01 2027 candy-bot <candy@localhost> - 1.5.1-1
+* Fri Jan 01 2027 candy-bot <candy@localhost> - 0-1
 - Автосборка из апстрим-релиза (terminal-eye-candy pipeline)
