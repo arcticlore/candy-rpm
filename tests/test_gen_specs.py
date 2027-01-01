@@ -341,3 +341,26 @@ def test_package_rustflags_win_over_defaults():
     line = [l for l in spec.splitlines() if l.startswith("%global __cargo")][0]
     assert line.index("-Ccodegen-units=16") < line.index("--cfg rustix_use_libc"), \
         "собственные флаги пакета обязаны идти ПОСЛЕ общих, иначе их перебьёт дефолт"
+
+
+def test_build_env_appends_to_cflags_not_overwrites():
+    """build_env в C-пакетах идёт ПОСЛЕ базового export CFLAGS.
+
+    Значит он обязан ссылаться на $CFLAGS, иначе потеряются
+    -Wno-error=format-security и %{build_cflags} (hardening).
+    """
+    import json
+    from pathlib import Path
+    pkgs = json.loads((Path(ROOT) / "pkgs.json").read_text())
+    items = pkgs["packages"] if isinstance(pkgs, dict) else pkgs
+    c_ecos = {"c-make", "c-cmake", "c-autotools"}
+    for p in items:
+        if p.get("eco") not in c_ecos:
+            continue
+        for e in p.get("build_env", []):
+            if e.startswith("CFLAGS=") or e.startswith("CXXFLAGS="):
+                var = e.split("=", 1)[0]
+                assert f"${var}" in e or f"${{{var}}}" in e, (
+                    f"{p['name']}: {e} затирает базовые флаги сборки — "
+                    f'используйте {var}="${var} ..."'
+                )
