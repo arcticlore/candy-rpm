@@ -1,6 +1,6 @@
 Name:           throne
-Version:        1.5.0
-Release:        1%{?dist}
+Version:        1.5.1
+Release:        2%{?dist}
 Summary:        Графический клиент прокси на Qt6 (sing-box и Xray)
 
 License:        GPL-3.0-or-later
@@ -28,6 +28,8 @@ Requires:       libxcb
 Requires:       libxkbcommon
 Requires:       libstdc++
 Requires:       libgcc
+
+# NOTE: Release=2 обязателен: последний опубликованный Throne — 1.5.1-1, а Obsoletes: Throne < %%{version}-%%{release} при release=1 дал бы 'Throne < 1.5.1-1', что НЕ покрывает установленный 1.5.1-1.
 
 %description
 Графический клиент прокси на Qt6 (sing-box и Xray)
@@ -93,5 +95,5 @@ for f in LICENSE* LICEN[CS]E.MD COPYING* COPYRIGHT* NOTICE*; do [ -e "$f" ] && c
 %{_datadir}/icons/hicolor/256x256/apps/%{name}.png
 
 %changelog
-* Wed Dec 30 2026 candy-bot <candy@localhost> - 1.5.0-1
+* Fri Jan 01 2027 candy-bot <candy@localhost> - 1.5.1-1
 - Автосборка из апстрим-релиза (terminal-eye-candy pipeline)

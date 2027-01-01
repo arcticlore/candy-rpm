@@ -3503,7 +3503,9 @@
           "categories": "Network;",
           "wmclass": "Throne"
         }
-      }
+      },
+      "release": 2,
+      "note": "Release=2 обязателен: последний опубликованный Throne — 1.5.1-1, а Obsoletes: Throne < %{version}-%{release} при release=1 дал бы 'Throne < 1.5.1-1', что НЕ покрывает установленный 1.5.1-1."
     }
   ]
 }

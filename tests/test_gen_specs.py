@@ -354,3 +354,41 @@ def test_throne_rename_is_complete():
     # Каталог апстрима и имя исполняемого файла остаются прежними: их задаёт
     # архив релиза, а не имя пакета.
     assert "/opt/Throne" in spec
+
+
+# Последний Throne, реально опубликованный под старым именем:
+#   arcticlore/candy            сборка 11647514  1.5.1-1
+#   arcticlore/candy-opensuse   сборка 11647619  1.5.1-1
+LAST_SHIPPED_THRONE = "1.5.1-1"
+
+
+def _evr_key(evr):
+    """Сравнение EVR. Хватает для числовых version-release."""
+    import re
+    ver, _, rel = evr.partition("-")
+    def parts(s):
+        return [int(x) if x.isdigit() else x
+                for x in re.findall(r"\d+|[A-Za-z]+", s)]
+    return (parts(ver), parts(rel))
+
+
+def test_throne_obsoletes_covers_installed_throne():
+    """Obsoletes обязан перекрывать последний опубликованный Throne.
+
+    Ловушка: Obsoletes: Throne < %{version}-%{release} при одинаковых
+    версиях даёт 'Throne < 1.5.1-1', что НЕ покрывает установленный
+    Throne-1.5.1-1 — dnf оставит людей на старом пакете, а попытка
+    поставить throne руками упрётся в конфликт файлов по /opt/Throne
+    и %{_bindir}/Throne.  Поэтому release переименованного пакета
+    обязан быть выше.
+    """
+    import re
+    from pathlib import Path
+    spec = (Path(ROOT) / "SPECS" / "throne.spec").read_text()
+    ver = re.search(r"^Version:\s*(\S+)", spec, re.M).group(1)
+    rel = re.search(r"^Release:\s*(\S+)", spec, re.M).group(1).replace("%{?dist}", "")
+    new = f"{ver}-{rel}"
+    assert _evr_key(new) > _evr_key(LAST_SHIPPED_THRONE), (
+        f"throne {new} не перекрывает опубликованный Throne {LAST_SHIPPED_THRONE}: "
+        f"'Obsoletes: Throne < {new}' не сработает и апгрейд не произойдёт"
+    )
