@@ -466,6 +466,27 @@ jobs:
             exit 1
           fi
 
+      - name: "Дозор · пакеты, падающие подряд (алерт, не гейт)"
+        if: always() && steps.mode.outputs.mutate == 'true'
+        continue-on-error: true
+        env:
+          TG_BOT_TOKEN: ${{ secrets.TG_BOT_TOKEN }}
+          TG_OWNER_CHAT: ${{ secrets.TG_OWNER_CHAT }}
+        run: |
+          # Пять падений bb подряд остались незамеченными две недели,
+          # потому что в логе волны это одна строка. Шаг никогда не
+          # красит прогон: его задача — показать, а не блокировать.
+          python3 bin/coprase-status.py health 2>&1 | tee logs/health.log || true
+          {
+            echo "### Здоровье пакетов"
+            echo '```'
+            cat logs/health.log
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          if [ -s logs/quarantine.txt ] && [ -n "${TG_BOT_TOKEN:-}" ]; then
+            python3 tools/tg-notify.py "$(cat logs/quarantine.txt)" || true
+          fi
+
       - name: Auto-triage (bounded → NO-OP)
         if: steps.mode.outputs.mutate == 'true' && steps.plan.outputs.mode == 'build' && steps.preflight_build.outputs.decision == 'PROCEED'
         env:
