@@ -1,5 +1,5 @@
 Name:           hwatch
-Version:        0.4.2
+Version:        0.4.3
 Release:        1%{?dist}
 Summary:        watch с историей запусков и диффом вывода
 
@@ -49,5 +49,5 @@ for f in LICEN[CS]E* COPYING* COPYRIGHT* NOTICE*; do [ -e "$f" ] && cp -p "$f" %
 %{_bindir}/hwatch
 
 %changelog
-* Sun Dec 13 2026 candy-bot <candy@localhost> - 0.4.2-1
+* Sat Jan 02 2027 candy-bot <candy@localhost> - 0.4.3-1
 - Автосборка из апстрим-релиза (terminal-eye-candy pipeline)

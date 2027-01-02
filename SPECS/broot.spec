@@ -1,5 +1,5 @@
 Name:           broot
-Version:        1.63.0
+Version:        1.64.0
 Release:        1%{?dist}
 Summary:        Дерево каталогов с навигацией и предпросмотром
 
@@ -49,5 +49,5 @@ for f in LICEN[CS]E* COPYING* COPYRIGHT* NOTICE*; do [ -e "$f" ] && cp -p "$f" %
 %{_bindir}/broot
 
 %changelog
-* Thu Dec 17 2026 candy-bot <candy@localhost> - 1.63.0-1
+* Sat Jan 02 2027 candy-bot <candy@localhost> - 1.64.0-1
 - Автосборка из апстрим-релиза (terminal-eye-candy pipeline)

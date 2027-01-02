@@ -1,5 +1,5 @@
 Name:           xh
-Version:        0.26.3
+Version:        0.26.4
 Release:        1%{?dist}
 Summary:        Friendly and fast tool for sending HTTP requests
 
@@ -50,5 +50,5 @@ for f in LICEN[CS]E* COPYING* COPYRIGHT* NOTICE*; do [ -e "$f" ] && cp -p "$f" %
 %{_bindir}/xh
 
 %changelog
-* Sat Dec 12 2026 candy-bot <candy@localhost> - 0.26.3-1
+* Sat Jan 02 2027 candy-bot <candy@localhost> - 0.26.4-1
 - Автосборка из апстрим-релиза (terminal-eye-candy pipeline)
